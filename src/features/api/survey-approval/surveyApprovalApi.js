@@ -24,6 +24,16 @@ const surveyApprovalApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["SurveyApproval", "Badge"],
     }),
+    viewSignature: builder.query({
+      query: (id) => ({
+        url: `/quality_assurance/${id}/view_attachment`,
+        method: "GET",
+        // The endpoint returns image/png, not JSON, so read the body as a blob
+        // and hand back an object URL (a plain string keeps the store serializable)
+        responseHandler: async (response) =>
+          URL.createObjectURL(await response.blob()),
+      }),
+    }),
   }),
 });
 
@@ -31,4 +41,5 @@ export const {
   useGetSurveyApprovalsQuery,
   useApproveSurveyMutation,
   useRejectSurveyMutation,
+  useViewSignatureQuery,
 } = surveyApprovalApi;

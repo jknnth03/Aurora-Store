@@ -837,7 +837,7 @@ const QAReportDialog = ({
       <ViewSignatureDialog
         open={viewSignatureOpen}
         onClose={() => setViewSignatureOpen(false)}
-        signatureUrl={signatureUrl}
+        entryId={currentEntryId}
         signerName={meta?.store_duties?.[0]?.full_name ?? storeName ?? "—"}
       />
       <Snackbar

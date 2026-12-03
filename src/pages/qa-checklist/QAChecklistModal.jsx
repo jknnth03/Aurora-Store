@@ -458,13 +458,18 @@ const QAChecklistModal = ({
     allowableDays != null && allowableDays !== ""
       ? Number(allowableDays)
       : null;
+  const hasPreviousOverdue = Boolean(
+    rowData?.store_checklist?.[0]?.has_previous_overdue,
+  );
   const isCurrentMonthView =
     Number(year) === now.getFullYear() && Number(month) === now.getMonth() + 1;
   const isFutureMonthView =
     Number(year) > now.getFullYear() ||
     (Number(year) === now.getFullYear() && Number(month) > now.getMonth() + 1);
   const isWithinGracePeriod =
-    allowableDaysNum != null && now.getDate() <= allowableDaysNum;
+    allowableDaysNum != null &&
+    now.getDate() <= allowableDaysNum &&
+    hasPreviousOverdue;
   const isActionsLocked =
     isFutureMonthView || (isCurrentMonthView && isWithinGracePeriod);
   const lockMessage = isFutureMonthView

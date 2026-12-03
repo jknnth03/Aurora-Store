@@ -189,7 +189,7 @@ const SurveyApprovalModal = ({ open, onClose, onActionSuccess, rowData }) => {
     activeRecord?.status?.toLowerCase() === "pending";
 
   const isLoading = isApproving || isRejecting;
-  const approvalId = activeRecord?.id;
+  const approvalId = activeRecord?.weekly_skipped?.id ?? activeRecord?.id;
 
   const handleApprove = async () => {
     if (!approvalId) return;

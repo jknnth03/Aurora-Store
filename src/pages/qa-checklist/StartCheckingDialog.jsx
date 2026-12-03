@@ -10,6 +10,7 @@ import MuiAlert from "@mui/material/Alert";
 import CloseIcon from "@mui/icons-material/Close";
 import ChecklistIcon from "@mui/icons-material/Checklist";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
+import CameraAltIcon from "@mui/icons-material/CameraAlt";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
@@ -64,6 +65,7 @@ const normalizeAttachments = (raw) => {
 
 const AttachmentCell = ({ value, onChange, disabled, viewItems }) => {
   const fileRef = useRef(null);
+  const cameraRef = useRef(null);
   const [previewItem, setPreviewItem] = useState(null);
 
   const files = Array.isArray(value) ? value : [];
@@ -127,6 +129,14 @@ const AttachmentCell = ({ value, onChange, disabled, viewItems }) => {
         accept="image/*"
         onChange={handleFileChange}
       />
+      <input
+        type="file"
+        ref={cameraRef}
+        style={{ display: "none" }}
+        accept="image/*"
+        capture="environment"
+        onChange={handleFileChange}
+      />
       {files.map((file, idx) => (
         <div className="scd__attach-preview" key={`${file.name}-${idx}`}>
           <Tooltip title={file.name} placement="top">
@@ -149,6 +159,15 @@ const AttachmentCell = ({ value, onChange, disabled, viewItems }) => {
           onClick={() => fileRef.current?.click()}>
           <AttachFileIcon sx={{ fontSize: 14 }} />
           <span>{files.length > 0 ? "Add more" : "No file"}</span>
+        </button>
+      </Tooltip>
+      <Tooltip title="Take a photo" placement="top">
+        <button
+          type="button"
+          className="scd__attach-btn scd__attach-btn--camera"
+          onClick={() => cameraRef.current?.click()}>
+          <CameraAltIcon sx={{ fontSize: 14 }} />
+          <span>Camera</span>
         </button>
       </Tooltip>
     </div>
@@ -322,8 +341,6 @@ const StartCheckingDialog = ({
     section.questions.forEach((q) => setCompliance(q.id, optionText));
   };
 
-  // "Set All To" is only checked when every item in the section has that answer.
-  // If any item is changed to something different, it becomes unselected automatically.
   const isSetAllChecked = (section, optionText) =>
     section.questions.length > 0 &&
     section.questions.every((q) => answers[q.id]?.compliance === optionText);
