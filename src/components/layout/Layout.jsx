@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { Outlet, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import Sidebar from "../sidebar/Sidebar";
 import Appbar from "../appbar/Appbar";
 import Footer from "../footer/Footer";
 import "./Layout.scss";
 
-const Layout = () => {
+const Layout = ({ children }) => {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -49,7 +49,7 @@ const Layout = () => {
         />
 
         <main className="layout__content">
-          <Outlet />
+          {children}
         </main>
 
         <Footer />

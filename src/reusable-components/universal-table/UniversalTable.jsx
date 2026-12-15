@@ -3,6 +3,7 @@ import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import UnfoldMoreIcon from "@mui/icons-material/UnfoldMore";
 import NoDataFound from "../nodatafound/NoDataFound";
+import { sortRows } from "../../utils/sortRows";
 import "./UniversalTable.scss";
 
 const UniversalTable = ({
@@ -38,24 +39,12 @@ const UniversalTable = ({
     }
   };
 
-  const sortedData = onSort
-    ? safeData
-    : [...safeData].sort((a, b) => {
-        if (!internalSortBy) return 0;
-        const aVal = a[internalSortBy];
-        const bVal = b[internalSortBy];
-        if (aVal === undefined || aVal === null) return 1;
-        if (bVal === undefined || bVal === null) return -1;
-        const cmp =
-          typeof aVal === "string"
-            ? aVal.localeCompare(bVal)
-            : aVal < bVal
-              ? -1
-              : aVal > bVal
-                ? 1
-                : 0;
-        return internalSortOrder === "asc" ? cmp : -cmp;
-      });
+  const sortedData = sortRows(
+    safeData,
+    columns,
+    activeSortBy,
+    activeSortOrder,
+  );
 
   const showActions = Boolean(actions);
   const isEmpty = !isLoading && sortedData.length === 0;

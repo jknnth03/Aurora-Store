@@ -25,7 +25,27 @@ import {
 import { useGetChecklistByIdQuery } from "../../features/api/masterlist/checklistApi";
 import { useGetGuidelinesQuery } from "../../features/api/masterlist/guidelinesApi";
 import { useGetScoreRatingsQuery } from "../../features/api/masterlist/scoreRatingApi";
+import ConfirmDialog from "../../reusable-components/comfirm-dialog/ConfirmDialog";
+import { getStoredUser } from "../../utils/permissions";
+import { getApiErrorMessage } from "../../utils/getApiErrorMessage";
+import {
+  getDraftKey,
+  loadDraft,
+  saveDraft,
+  removeDraft,
+} from "../../utils/checklistDraft";
 import "./StartCheckingDialog.scss";
+
+const EMPTY_OTHERS = {
+  start_time: "",
+  end_time: "",
+  store_visit: "",
+  expired: "",
+  condemned: "",
+  staff_on_duty: "",
+  good_points: "",
+  notes: "",
+};
 
 const COMPLIANCE_COLORS = ["green", "orange", "red"];
 
@@ -259,18 +279,37 @@ const StartCheckingDialog = ({
   };
 
   const [answers, setAnswers] = useState({});
-  const [others, setOthers] = useState({
-    start_time: "",
-    end_time: "",
-    store_visit: "",
-    expired: "",
-    condemned: "",
-    staff_on_duty: "",
-    good_points: "",
-    notes: "",
-  });
+  const [others, setOthers] = useState(EMPTY_OTHERS);
   const [errors, setErrors] = useState({});
   const [snackbar, setSnackbar] = useState({ open: false, message: "" });
+  const [submitError, setSubmitError] = useState("");
+  // null, or { title, message, confirmLabel, onConfirm }
+  const [confirm, setConfirm] = useState(null);
+  const [restoredDraft, setRestoredDraft] = useState(null);
+
+  const currentUser = getStoredUser();
+  const draftKey = isViewMode
+    ? null
+    : getDraftKey({
+        userId: currentUser.id ?? currentUser.username,
+        storeChecklistId,
+        year,
+        month,
+        week,
+      });
+  const { store_visit, expired, condemned, staff_on_duty, good_points, notes } =
+    others;
+  const photoCount = Object.values(answers).reduce(
+    (sum, ans) => sum + (ans.attachments?.length ?? 0),
+    0,
+  );
+  const hasTypedAnswers =
+    Object.values(answers).some((ans) => ans.compliance || ans.remarks) ||
+    [store_visit, expired, condemned, staff_on_duty, good_points, notes].some(
+      Boolean,
+    );
+  const hasUnsavedWork =
+    open && !isViewMode && (hasTypedAnswers || photoCount > 0);
 
   const intervalRef = useRef(null);
   const contentRef = useRef(null);
@@ -334,24 +373,83 @@ const StartCheckingDialog = ({
         notes: meta?.notes ?? "",
       });
     } else {
-      setOthers((p) => ({ ...p, start_time: getNow(), end_time: getNow() }));
+      const draft = loadDraft(draftKey);
+      // Keep the original start time only when the draft is from today.
+      const isFromToday = draft?.date === new Date().toDateString();
+      setAnswers(draft?.answers ?? {});
+      setOthers({
+        ...EMPTY_OTHERS,
+        ...draft?.others,
+        start_time: (isFromToday && draft.start_time) || getNow(),
+        end_time: getNow(),
+      });
+      setRestoredDraft(draft);
       intervalRef.current = setInterval(() => {
         setOthers((p) => ({ ...p, end_time: getNow() }));
       }, 1000);
     }
 
     return () => clearInterval(intervalRef.current);
-  }, [open, isViewMode, viewData]);
+  }, [open, isViewMode, viewData, draftKey]);
+
+  // Save the answers on this device as they are typed. end_time is left out
+  // because it changes every second.
+  useEffect(() => {
+    if (!open || !draftKey || !hasTypedAnswers) return;
+    const savedAnswers = Object.fromEntries(
+      Object.entries(answers).map(([qId, { compliance, remarks }]) => [
+        qId,
+        { compliance, remarks },
+      ]),
+    );
+    saveDraft(draftKey, {
+      date: new Date().toDateString(),
+      start_time: others.start_time,
+      photoCount,
+      answers: savedAnswers,
+      others: {
+        store_visit,
+        expired,
+        condemned,
+        staff_on_duty,
+        good_points,
+        notes,
+      },
+    });
+  }, [
+    open,
+    draftKey,
+    hasTypedAnswers,
+    answers,
+    photoCount,
+    others.start_time,
+    store_visit,
+    expired,
+    condemned,
+    staff_on_duty,
+    good_points,
+    notes,
+  ]);
+
+  // Browser warning on refresh or tab close.
+  useEffect(() => {
+    if (!hasUnsavedWork) return;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasUnsavedWork]);
+
+  // Looked up from the current Score Rating list, so a restored draft never
+  // submits an old rating id.
+  const getRatingId = (compliance) =>
+    scoreOptions.find((opt) => opt.option_text === compliance)?.id ?? "";
 
   const setCompliance = (qId, val) => {
-    const ratingId =
-      scoreOptions.find((opt) => opt.option_text === val)?.id ?? "";
     setAnswers((prev) => ({
       ...prev,
       [qId]: {
         ...prev[qId],
         compliance: val,
-        ratingId,
         ...(isPass(val) ? { remarks: "", attachments: [] } : {}),
       },
     }));
@@ -394,7 +492,7 @@ const StartCheckingDialog = ({
       section.questions.forEach((q) => {
         const ans = answers[q.id] ?? {};
         const compliance = ans.compliance ?? "";
-        if (!compliance) newErrors[`compliance_${q.id}`] = "Required";
+        if (!getRatingId(compliance)) newErrors[`compliance_${q.id}`] = "Required";
         else if (needsRemarks(compliance) && !ans.remarks?.trim())
           newErrors[`remarks_${q.id}`] = `Remarks are required for a ${compliance}`;
       });
@@ -410,21 +508,53 @@ const StartCheckingDialog = ({
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleClose = () => {
+  const resetForm = () => {
     setAnswers({});
     setErrors({});
-    setOthers({
-      start_time: "",
-      end_time: "",
-      store_visit: "",
-      expired: "",
-      condemned: "",
-      staff_on_duty: "",
-      good_points: "",
-      notes: "",
-    });
+    setOthers(EMPTY_OTHERS);
+    setSubmitError("");
+    setRestoredDraft(null);
+    setConfirm(null);
+  };
+
+  const closeDialog = () => {
+    resetForm();
     onClose();
   };
+
+  const handleClose = () => {
+    if (!hasUnsavedWork) {
+      closeDialog();
+      return;
+    }
+    const isSaved = hasTypedAnswers && loadDraft(draftKey);
+    setConfirm({
+      title: "Close this checklist?",
+      message: !isSaved
+        ? "It has not been submitted. Your answers and photos will be lost."
+        : photoCount > 0
+          ? "It has not been submitted. Your answers stay saved on this device, but you will need to attach the photos again."
+          : "It has not been submitted. Your answers stay saved on this device so you can continue later.",
+      confirmLabel: "Close",
+      onConfirm: closeDialog,
+    });
+  };
+
+  const handleStartOver = () =>
+    setConfirm({
+      title: "Start over?",
+      message: "All answers on this checklist will be cleared.",
+      confirmLabel: "Start over",
+      onConfirm: () => {
+        removeDraft(draftKey);
+        resetForm();
+        setOthers({
+          ...EMPTY_OTHERS,
+          start_time: getNow(),
+          end_time: getNow(),
+        });
+      },
+    });
 
   const buildFormData = () => {
     const formData = new FormData();
@@ -458,7 +588,7 @@ const StartCheckingDialog = ({
         );
         formData.append(`responses[${rIdx}][question_text]`, q.question_text);
         formData.append(`responses[${rIdx}][question_type]`, q.question_type);
-        formData.append(`responses[${rIdx}][answer]`, ans.ratingId ?? "");
+        formData.append(`responses[${rIdx}][answer]`, getRatingId(ans.compliance));
         formData.append(
           `responses[${rIdx}][answer_text]`,
           ans.compliance ?? "",
@@ -500,6 +630,7 @@ const StartCheckingDialog = ({
       return;
     }
     const formData = buildFormData();
+    setSubmitError("");
     try {
       if (isReSurvey) {
         await reSurvey({ id: weeklyRecordId, formData }).unwrap();
@@ -510,9 +641,15 @@ const StartCheckingDialog = ({
         open: true,
         message: "Checking completed! Check the report for details.",
       });
-      handleClose();
+      removeDraft(draftKey);
+      closeDialog();
     } catch (err) {
-      console.error("Submit failed:", err?.data?.errors ?? err);
+      setSubmitError(
+        getApiErrorMessage(
+          err,
+          "The checklist was not submitted. Please try again.",
+        ),
+      );
     }
   };
 
@@ -546,6 +683,20 @@ const StartCheckingDialog = ({
         </div>
 
         <DialogContent className="scd__content" ref={contentRef}>
+          {restoredDraft && (
+            <MuiAlert
+              severity="info"
+              className="scd__notice"
+              action={
+                <Button color="inherit" size="small" onClick={handleStartOver}>
+                  START OVER
+                </Button>
+              }>
+              Your unfinished answers were restored.
+              {restoredDraft.photoCount > 0 &&
+                ` Please attach your photos again (${restoredDraft.photoCount} before).`}
+            </MuiAlert>
+          )}
           {isFetching ? (
             <SkeletonBlock />
           ) : !storeData ? (
@@ -1029,6 +1180,15 @@ const StartCheckingDialog = ({
           )}
         </DialogContent>
 
+        {submitError && (
+          <MuiAlert
+            severity="error"
+            className="scd__notice scd__notice--submit"
+            onClose={() => setSubmitError("")}>
+            {submitError}
+          </MuiAlert>
+        )}
+
         <DialogActions className="scd__footer">
           <Button
             variant="text"
@@ -1048,6 +1208,16 @@ const StartCheckingDialog = ({
           )}
         </DialogActions>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(confirm)}
+        onClose={() => setConfirm(null)}
+        onConfirm={confirm?.onConfirm}
+        title={confirm?.title}
+        message={confirm?.message}
+        confirmLabel={confirm?.confirmLabel}
+        cancelLabel="Keep checking"
+      />
 
       <Snackbar
         open={snackbar.open}

@@ -7,35 +7,26 @@ import CloseIcon from "@mui/icons-material/Close";
 import { MODULES } from "../../config/modules.jsx";
 import AuroraIcon from "../../assets/aurora.svg";
 import AccountMenu from "../accountmenu/AccountMenu.jsx";
+import { getStoredUser, hasPermission } from "../../utils/permissions.js";
 import { useGetBadgeCountQuery } from "../../features/api/login/badgeApi.js";
 import "./Sidebar.scss";
 
 const getFilteredNavItems = (user) => {
-  const permissions = user?.role?.access_permission ?? [];
-
-  const hasPermission = (permissionId) => {
-    const id = permissionId.toLowerCase();
-    return permissions.some(
-      (p) => p.toLowerCase() === id || p.toLowerCase() === id.split(".").pop(),
-    );
-  };
-
   return Object.values(MODULES)
     .filter((m) => m.permissionId !== "login")
     .filter((m) => {
-      if (m.permissionId === "dashboard") return true;
       if (m.children) {
         return Object.values(m.children).some((child) =>
-          hasPermission(child.permissionId),
+          hasPermission(user, child.permissionId),
         );
       }
-      return hasPermission(m.permissionId);
+      return hasPermission(user, m.permissionId);
     })
     .map((m) => {
       if (!m.children) return m;
       const filteredChildren = Object.fromEntries(
         Object.entries(m.children).filter(([, child]) =>
-          hasPermission(child.permissionId),
+          hasPermission(user, child.permissionId),
         ),
       );
       return { ...m, children: filteredChildren };
@@ -240,7 +231,7 @@ const Sidebar = ({
   onToggleSidebar = () => {},
   onCloseSidebar = () => {},
 }) => {
-  const rawUser = JSON.parse(localStorage.getItem("user")) || {};
+  const rawUser = getStoredUser();
 
   const fullName =
     rawUser.first_name && rawUser.last_name
