@@ -241,16 +241,16 @@ const StartCheckingDialog = ({
     .sort((a, b) => b.score - a.score)
     .map((r) => ({ id: r.id, option_text: String(r.score) }));
 
-  const maxScoreOption = scoreOptions[0]?.option_text ?? null;
+  // scoreOptions is sorted from highest to lowest.
+  const isPass = (compliance, options = scoreOptions) =>
+    compliance !== "" && compliance === options[0]?.option_text;
 
-  const isPass = (compliance) =>
-    compliance !== "" && compliance === maxScoreOption;
-
-  // TSQA rule: a 50 needs remarks (attachment stays optional); a 75 leaves
-  // both optional.
-  const REMARKS_REQUIRED_SCORE = 50;
+  // TSQA rule: the lowest score needs remarks (attachment stays optional);
+  // the scores in between leave both optional.
   const needsRemarks = (compliance) =>
-    compliance !== "" && Number(compliance) === REMARKS_REQUIRED_SCORE;
+    compliance !== "" &&
+    !isPass(compliance) &&
+    compliance === scoreOptions.at(-1)?.option_text;
 
   const storeData = data?.data ?? null;
   const storeChecklist = storeData?.store_checklist?.[0] ?? null;
@@ -263,6 +263,23 @@ const StartCheckingDialog = ({
   // Per-category grade saved with a submitted checklist (view mode only).
   const snapshotSections =
     viewData?.audit_trail?.[0]?.new_data?.checklist_snapshot?.sections ?? [];
+
+  // A finished week keeps the scores it was answered with, so a later change
+  // in Score Rating doesn't change how it looks.
+  const savedQuestions = new Map(
+    snapshotSections.flatMap((s) => s.questions ?? []).map((q) => [q.id, q]),
+  );
+  const getQuestionOptions = (questionId) => {
+    const saved = isViewMode ? savedQuestions.get(questionId) : null;
+    if (!saved) return scoreOptions;
+    const texts = (saved.options ?? []).map((opt) => String(opt.option_text));
+    const answer = saved.response?.answer_text;
+    if (answer != null) texts.push(String(answer));
+    return [...new Set(texts)]
+      .sort((a, b) => Number(b) - Number(a))
+      .map((text) => ({ id: text, option_text: text }));
+  };
+
   const getCategoryGrade = (section) => {
     const match =
       snapshotSections.find((s) => s.id != null && s.id === section.id) ??
@@ -333,7 +350,9 @@ const StartCheckingDialog = ({
             const rawAttachments =
               q.response.attachments ?? q.response.attachment ?? null;
             rebuiltAnswers[q.id] = {
-              compliance: q.response.answer_text ?? q.response.answer ?? "",
+              compliance: String(
+                q.response.answer_text ?? q.response.answer ?? "",
+              ),
               remarks: q.response.remarks ?? "",
               attachments: [],
               attachmentItems: normalizeAttachments(rawAttachments),
@@ -838,7 +857,11 @@ const StartCheckingDialog = ({
                               {section.questions.map((q, qIdx) => {
                                 const compliance =
                                   answers[q.id]?.compliance ?? "";
-                                const pass = isPass(compliance);
+                                const questionOptions = getQuestionOptions(q.id);
+                                const pass = isPass(
+                                  compliance,
+                                  questionOptions,
+                                );
                                 const complianceError =
                                   errors[`compliance_${q.id}`];
                                 const remarksRequired =
@@ -853,7 +876,7 @@ const StartCheckingDialog = ({
                                     <td className="scd__td scd__td--compliance">
                                       <div
                                         className={`scd__radio-box${isViewMode ? " scd__radio-box--readonly" : ""}${complianceError ? " scd__radio-box--error" : ""}`}>
-                                        {scoreOptions.map((opt, optIdx) => (
+                                        {questionOptions.map((opt, optIdx) => (
                                           <label
                                             key={opt.id}
                                             className={`scd__radio-item${isViewMode ? " scd__radio-item--readonly" : ""}`}>
