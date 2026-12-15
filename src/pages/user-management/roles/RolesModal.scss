@@ -1,4 +1,9 @@
-.rm__ac-checkbox {
+@use "../../../styles/colors" as *;
+
+// Roles-only styles: the permission tree and its checkboxes.
+// Shared modal styles (header, fields, footer...) live in styles/_modal.scss.
+
+.roles-modal__ac-checkbox {
   width: 16px;
   height: 16px;
   min-width: 16px;
@@ -41,14 +46,14 @@
   }
 }
 
-.rm__ac--tree {
-  .rm__tree {
+.roles-modal__ac--tree {
+  .roles-modal__tree {
     border: 1px solid var(--border-color, #e0e0e0);
     border-radius: 8px;
     overflow: hidden;
   }
 
-  .rm__tree-selectall {
+  .roles-modal__tree-selectall {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -61,13 +66,13 @@
     }
   }
 
-  .rm__tree-selectall-label {
+  .roles-modal__tree-selectall-label {
     font-size: 0.85rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
 
-  .rm__tree-module {
+  .roles-modal__tree-module {
     border-bottom: 1px solid var(--border-color, #e0e0e0);
 
     &:last-child {
@@ -75,7 +80,7 @@
     }
   }
 
-  .rm__tree-parent {
+  .roles-modal__tree-parent {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -86,19 +91,19 @@
     }
   }
 
-  .rm__tree-parent-icon {
+  .roles-modal__tree-parent-icon {
     display: flex;
     align-items: center;
     color: var(--primary, #e07b39);
   }
 
-  .rm__tree-parent-label {
+  .roles-modal__tree-parent-label {
     flex: 1;
     font-size: 0.85rem;
     cursor: pointer;
   }
 
-  .rm__tree-expand {
+  .roles-modal__tree-expand {
     display: flex;
     align-items: center;
     color: var(--text-muted, #888);
@@ -106,14 +111,14 @@
     margin-left: auto;
   }
 
-  .rm__tree-children {
+  .roles-modal__tree-children {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     padding: 10px 14px 14px 38px;
   }
 
-  .rm__tree-child {
+  .roles-modal__tree-child {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -122,7 +127,7 @@
     border: 1px solid var(--border-color, #e0e0e0);
     cursor: pointer;
     font-size: 0.75rem;
-    background: white;
+    background: $bg-paper;
     transition: all 0.15s;
 
     &:hover {
@@ -134,10 +139,317 @@
       border-color: var(--primary, #e07b39);
       color: var(--primary, #e07b39);
     }
+
+    [data-theme="dark"] & {
+      border-color: rgba(255, 255, 255, 0.12);
+
+      &.roles-modal__tree-child--selected {
+        background: rgba($secondary-main, 0.12);
+        border-color: $secondary-main;
+        color: $secondary-main;
+      }
+    }
   }
 
-  .rm__tree-child-icon {
+  .roles-modal__tree-child-icon {
     display: flex;
     align-items: center;
+  }
+}
+
+.roles-modal {
+  &__ac {
+    position: relative;
+    border: 1.5px solid $border-color;
+    border-radius: 8px;
+    background: $bg-main;
+    transition: border-color 0.2s;
+
+    [data-theme="dark"] & {
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    &:focus-within {
+      border-color: $primary-main;
+
+      .app-modal__label {
+        color: $primary-main;
+      }
+    }
+
+    &--error {
+      border-color: $status-error !important;
+
+      .app-modal__label {
+        color: $status-error !important;
+      }
+    }
+
+    &--disabled {
+      background: rgba($primary-main, 0.02) !important;
+      border-color: $border-color !important;
+      pointer-events: none;
+      opacity: 0.85;
+
+      [data-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.01) !important;
+        border-color: rgba(255, 255, 255, 0.06) !important;
+      }
+
+      .app-modal__label {
+        color: $text-muted !important;
+        opacity: 0.7;
+      }
+    }
+  }
+
+  &__ac-checkbox {
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid $border-color;
+    border-radius: 3px;
+    flex-shrink: 0;
+    transition: all 0.15s;
+
+    &--checked {
+      background: $primary-main;
+      border-color: $primary-main;
+
+      [data-theme="dark"] & {
+        background: $secondary-main;
+        border-color: $secondary-main;
+      }
+    }
+
+    &--disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    [data-theme="dark"] & {
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+  }
+
+  &__ac-checkbox--indeterminate {
+    background: $primary-main;
+    border-color: $primary-main;
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 5px;
+      width: 8px;
+      height: 1.5px;
+      background: #fff;
+    }
+
+    [data-theme="dark"] & {
+      background: $secondary-main;
+      border-color: $secondary-main;
+    }
+  }
+
+  &__tree {
+    padding: 8px 0;
+  }
+
+  &__tree-selectall {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid $border-color;
+    margin-bottom: 4px;
+    transition: background 0.12s;
+
+    &:hover {
+      background: rgba($primary-main, 0.04);
+    }
+
+    [data-theme="dark"] & {
+      border-bottom-color: rgba(255, 255, 255, 0.08);
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.03);
+      }
+    }
+
+    &--disabled {
+      cursor: default;
+      opacity: 0.6;
+      pointer-events: none;
+
+      &:hover {
+        background: transparent;
+      }
+    }
+  }
+
+  &__tree-selectall-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-family: "Poppins", sans-serif;
+    color: $primary-main;
+
+    [data-theme="dark"] & {
+      color: $secondary-main;
+    }
+  }
+
+  &__tree-module {
+    margin-bottom: 2px;
+
+    &--disabled {
+      cursor: default;
+
+      .roles-modal__tree-parent:hover {
+        background: transparent;
+      }
+
+      .roles-modal__tree-child:hover {
+        background: transparent;
+      }
+    }
+  }
+
+  &__tree-parent {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: background 0.12s;
+    border-radius: 6px;
+
+    &:hover {
+      background: rgba($primary-main, 0.04);
+
+      [data-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.03);
+      }
+    }
+  }
+
+  &__tree-parent-icon {
+    display: flex;
+    align-items: center;
+    font-size: calc(1rem * var(--icon-scale, 1));
+    color: $primary-main;
+
+    [data-theme="dark"] & {
+      color: $secondary-main;
+    }
+  }
+
+  &__tree-parent-label {
+    flex: 1;
+    font-size: 0.82rem;
+    font-weight: 500;
+    font-family: "Poppins", sans-serif;
+    color: $text-primary;
+    cursor: pointer;
+
+    [data-theme="dark"] & {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    &--disabled {
+      cursor: default;
+      color: $text-muted;
+
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.4);
+      }
+    }
+  }
+
+  &__tree-expand {
+    display: flex;
+    align-items: center;
+    color: $text-muted;
+    cursor: pointer;
+    margin-left: auto;
+
+    svg {
+      font-size: calc(1.2rem * var(--icon-scale, 1)) !important;
+    }
+
+    &--disabled {
+      cursor: default;
+      pointer-events: none;
+      color: $text-muted;
+      opacity: 0.5;
+    }
+  }
+
+  &__tree-children {
+    padding-left: 36px;
+    padding-bottom: 4px;
+  }
+
+  &__tree-child {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.12s;
+    font-size: 0.8rem;
+    font-family: "Poppins", sans-serif;
+    color: $text-primary;
+
+    &:hover {
+      background: rgba($primary-main, 0.04);
+
+      [data-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.03);
+      }
+    }
+
+    &--selected {
+      color: $primary-main;
+      font-weight: 500;
+
+      [data-theme="dark"] & {
+        color: $secondary-main;
+      }
+    }
+
+    &--disabled {
+      cursor: default;
+      pointer-events: none;
+
+      span:last-child {
+        color: $text-muted;
+
+        [data-theme="dark"] & {
+          color: rgba(255, 255, 255, 0.4);
+        }
+      }
+
+      &:hover {
+        background: transparent;
+      }
+    }
+
+    [data-theme="dark"] & {
+      color: rgba(255, 255, 255, 0.85);
+    }
+  }
+
+  &__tree-child-icon {
+    display: flex;
+    align-items: center;
+    font-size: calc(0.9rem * var(--icon-scale, 1));
+    color: $text-muted;
+
+    [data-theme="dark"] & {
+      color: rgba(255, 255, 255, 0.35);
+    }
   }
 }

@@ -16,9 +16,10 @@ import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import ChecklistIcon from "@mui/icons-material/Checklist";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import { useGetQaChecklistByIdQuery } from "../../features/api/qa-checklist/qaChecklistApi";
-import QAMonitoringReportDialog from "./QAMonitoringReportDialog";
-import StartCheckingDialog from "../qa-checklist/StartCheckingDialog";
-import "../qa-checklist/QAChecklistModal.scss";
+import QAReportDialog from "../qa-dashboard/QAReportDialog";
+import StartCheckingDialog from "../qa-dashboard/StartCheckingDialog";
+import { StatusChip } from "../qa-dashboard/QADashboardModal";
+import "../qa-dashboard/QADashboardModal.scss";
 
 const MONTHS = [
   "January",
@@ -36,43 +37,6 @@ const MONTHS = [
 ];
 
 const WEEK_LABELS = ["1st", "2nd", "3rd", "4th"];
-
-export const StatusChip = ({ status }) => {
-  const map = {
-    done: { label: "Done", cls: "chip--done" },
-    pending: { label: "Pending", cls: "chip--pending" },
-    overdue: { label: "Overdue", cls: "chip--overdue" },
-    completed: { label: "Done", cls: "chip--done" },
-    approved: { label: "Pending", cls: "chip--pending" },
-    "for approval": { label: "Waiting for Approval", cls: "chip--pending" },
-    rejected: { label: "Rejected", cls: "chip--overdue" },
-    previous_month_incomplete: {
-      label: "Previous Month Incomplete",
-      cls: "chip--incomplete",
-    },
-    checklist_not_yet_created: {
-      label: "Checklist Not Yet Created",
-      cls: "chip--not-created",
-    },
-  };
-
-  const key = status?.toLowerCase?.() ?? "";
-  const config = map[key] ?? { label: "", cls: "chip--default" };
-
-  const maxLength = 13;
-  const isTruncated = config.label.length > maxLength;
-  const displayLabel = isTruncated
-    ? `${config.label.slice(0, maxLength)}...`
-    : config.label;
-
-  if (!config.label) return null;
-
-  return (
-    <Tooltip title={isTruncated ? config.label : ""} placement="top" arrow>
-      <span className={`qa-cm__chip ${config.cls}`}>{displayLabel}</span>
-    </Tooltip>
-  );
-};
 
 const isAutoGraded = (entry) => {
   if (!entry) return false;
@@ -94,6 +58,7 @@ const getApproverRemarks = (entry) => {
 
 const getFallbackStatus = (weekNumber, month, year, allowableDays) => {
   const now = new Date();
+
   const currentMonth = now.getMonth() + 1;
   const currentYear = now.getFullYear();
 
@@ -126,6 +91,7 @@ const AutoGradedBadge = () => (
 
 const RowActionMenu = ({
   entry,
+
   onShowChecklist,
   onShowReport,
   isPreviousWeekDone,
@@ -380,11 +346,12 @@ const QAMonitoringModal = ({
         viewData={checklistEntry}
       />
 
-      <QAMonitoringReportDialog
+      <QAReportDialog
         open={Boolean(reportEntry)}
         onClose={() => setReportEntry(null)}
         entry={reportEntry}
         storeName={storeName}
+        readOnly
       />
 
       <Snackbar

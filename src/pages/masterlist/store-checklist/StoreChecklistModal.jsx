@@ -2,10 +2,6 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import Dialog from "@mui/material/Dialog";
-import DialogContent from "@mui/material/DialogContent";
-import IconButton from "@mui/material/IconButton";
-import CloseIcon from "@mui/icons-material/Close";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import EditIcon from "@mui/icons-material/Edit";
 import RemoveRedEyeIcon from "@mui/icons-material/RemoveRedEye";
@@ -26,6 +22,7 @@ import {
 import { useGetStoresQuery } from "../../../features/api/masterlist/storesApi";
 import { useGetChecklistsQuery } from "../../../features/api/masterlist/checklistApi";
 import "./StoreChecklistModal.scss";
+import AppModal from "../../../reusable-components/app-modal/AppModal";
 
 // When true, checklists that are already assigned to any store are disabled in the dropdown.
 // Set to false if a checklist should still be reusable across different stores.
@@ -42,11 +39,11 @@ const editSchema = yup.object({
 });
 
 const SkeletonLoader = () => (
-  <div className="scm__skeleton-wrap">
+  <div className="app-modal__skeleton-wrap">
     {[50, 75, 60].map((w, i) => (
       <span key={i} className="ut__skeleton" style={{ width: `${w}%` }} />
     ))}
-    <div className="scm__skeleton-footer">
+    <div className="app-modal__skeleton-footer">
       <span className="ut__skeleton" style={{ width: "28%" }} />
     </div>
   </div>
@@ -89,9 +86,9 @@ const StoreAutocomplete = ({
 
   if (disabled) {
     return (
-      <div className="scm__field">
-        <div className="scm__input-wrap scm__input-wrap--disabled">
-          <label className="scm__label">Store</label>
+      <div className="app-modal__field">
+        <div className="app-modal__input-wrap app-modal__input-wrap--disabled">
+          <label className="app-modal__label">Store</label>
           <input
             type="text"
             value={selected?.name ?? displayValue ?? "—"}
@@ -116,14 +113,14 @@ const StoreAutocomplete = ({
     <div
       className={`scm__ac${error ? " scm__ac--error" : ""}${loading ? " scm__ac--loading" : ""}`}
       ref={wrapRef}>
-      <label className="scm__label">
-        Store <span className="scm__required">*</span>
+      <label className="app-modal__label">
+        Store <span className="app-modal__required">*</span>
       </label>
       <div
-        className="scm__ac-box"
+        className="app-modal__ac-box"
         onClick={() => !loading && setOpen((p) => !p)}>
         {isOpen ? (
-          <div className="scm__ac-search-wrap">
+          <div className="app-modal__ac-search-wrap">
             <SearchIcon
               sx={{ fontSize: "0.9rem", flexShrink: 0, color: "inherit" }}
             />
@@ -133,31 +130,31 @@ const StoreAutocomplete = ({
               placeholder="Search store..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="scm__ac-input"
+              className="app-modal__ac-input"
               onClick={(e) => e.stopPropagation()}
             />
           </div>
         ) : (
           <span
             className={
-              selected || displayValue ? "scm__ac-value" : "scm__ac-placeholder"
+              selected || displayValue ? "app-modal__ac-value" : "app-modal__ac-placeholder"
             }>
             {selected
               ? selected.name
               : displayValue || (loading ? "Loading..." : "Select store...")}
           </span>
         )}
-        <span className="scm__ac-arrow">
+        <span className="app-modal__ac-arrow">
           {isOpen ? <ArrowDropUpIcon /> : <ArrowDropDownIcon />}
         </span>
       </div>
       {isOpen && (
         <div className="scm__ac-dropdown">
-          <div className="scm__ac-options">
+          <div className="app-modal__ac-options">
             {isFetching ? (
-              <p className="scm__ac-empty">Loading...</p>
+              <p className="app-modal__ac-empty">Loading...</p>
             ) : options.length === 0 ? (
-              <p className="scm__ac-empty">No stores found</p>
+              <p className="app-modal__ac-empty">No stores found</p>
             ) : (
               options.map((s) => {
                 const isUsed = disabledIds?.has(String(s.id)) ?? false;
@@ -219,9 +216,9 @@ const ChecklistAutocomplete = ({
 
   if (disabled) {
     return (
-      <div className="scm__field">
-        <div className="scm__input-wrap scm__input-wrap--disabled">
-          <label className="scm__label">Checklist</label>
+      <div className="app-modal__field">
+        <div className="app-modal__input-wrap app-modal__input-wrap--disabled">
+          <label className="app-modal__label">Checklist</label>
           <input
             type="text"
             value={selected?.name ?? displayValue ?? "—"}
@@ -246,14 +243,14 @@ const ChecklistAutocomplete = ({
     <div
       className={`scm__ac${error ? " scm__ac--error" : ""}${loading ? " scm__ac--loading" : ""}`}
       ref={wrapRef}>
-      <label className="scm__label">
-        Checklist <span className="scm__required">*</span>
+      <label className="app-modal__label">
+        Checklist <span className="app-modal__required">*</span>
       </label>
       <div
-        className="scm__ac-box"
+        className="app-modal__ac-box"
         onClick={() => !loading && setOpen((p) => !p)}>
         {isOpen ? (
-          <div className="scm__ac-search-wrap">
+          <div className="app-modal__ac-search-wrap">
             <SearchIcon
               sx={{ fontSize: "0.9rem", flexShrink: 0, color: "inherit" }}
             />
@@ -263,14 +260,14 @@ const ChecklistAutocomplete = ({
               placeholder="Search checklist..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="scm__ac-input"
+              className="app-modal__ac-input"
               onClick={(e) => e.stopPropagation()}
             />
           </div>
         ) : (
           <span
             className={
-              selected || displayValue ? "scm__ac-value" : "scm__ac-placeholder"
+              selected || displayValue ? "app-modal__ac-value" : "app-modal__ac-placeholder"
             }>
             {selected
               ? selected.name
@@ -278,17 +275,17 @@ const ChecklistAutocomplete = ({
                 (loading ? "Loading..." : "Select checklist...")}
           </span>
         )}
-        <span className="scm__ac-arrow">
+        <span className="app-modal__ac-arrow">
           {isOpen ? <ArrowDropUpIcon /> : <ArrowDropDownIcon />}
         </span>
       </div>
       {isOpen && (
         <div className="scm__ac-dropdown">
-          <div className="scm__ac-options">
+          <div className="app-modal__ac-options">
             {isFetching ? (
-              <p className="scm__ac-empty">Loading...</p>
+              <p className="app-modal__ac-empty">Loading...</p>
             ) : options.length === 0 ? (
-              <p className="scm__ac-empty">No checklists found</p>
+              <p className="app-modal__ac-empty">No checklists found</p>
             ) : (
               options.map((c) => {
                 const isUsed = disabledIds?.has(String(c.id)) ?? false;
@@ -314,9 +311,9 @@ const ChecklistAutocomplete = ({
 };
 
 const ViewField = ({ label, value }) => (
-  <div className="scm__field">
-    <div className="scm__input-wrap scm__input-wrap--disabled">
-      <label className="scm__label">{label}</label>
+  <div className="app-modal__field">
+    <div className="app-modal__input-wrap app-modal__input-wrap--disabled">
+      <label className="app-modal__label">{label}</label>
       <input type="text" value={value ?? "—"} disabled readOnly />
     </div>
   </div>
@@ -458,9 +455,9 @@ const StoreChecklistModal = ({ open, onClose, selectedId = null }) => {
   };
 
   const headerIcon = {
-    add: <AssignmentIcon className="scm__header-icon" />,
-    view: <RemoveRedEyeIcon className="scm__header-icon" />,
-    edit: <EditIcon className="scm__header-icon" />,
+    add: <AssignmentIcon className="app-modal__header-icon" />,
+    view: <RemoveRedEyeIcon className="app-modal__header-icon" />,
+    edit: <EditIcon className="app-modal__header-icon" />,
   };
   const headerTitle = {
     add: "Add Store Checklist",
@@ -470,120 +467,103 @@ const StoreChecklistModal = ({ open, onClose, selectedId = null }) => {
   const isView = mode === "view";
 
   return (
-    <Dialog
+    <AppModal
       open={open}
-      onClose={(e, reason) => {
-        if (reason === "backdropClick") return;
-        onClose();
-      }}
-      disableEscapeKeyDown
-      maxWidth="xs"
-      fullWidth
-      PaperProps={{ className: "scm__paper" }}>
-      <div className="scm__header">
-        <div className="scm__header-title">
-          {headerIcon[mode]}
-          <span>{headerTitle[mode]}</span>
-        </div>
-        <IconButton className="scm__close" onClick={onClose} size="small">
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </div>
-
-      <DialogContent className="scm__content">
-        {checklistLoading ? (
-          <SkeletonLoader />
-        ) : isView ? (
-          <>
-            <div className="scm__group">
-              <p className="scm__group-label">Store Checklist Details</p>
-              <div className="scm__stack">
-                <ViewField label="Code" value={rowData?.code} />
-                <ViewField label="Store" value={rowData?.store?.name} />
-                <ViewField label="Checklist" value={rowData?.checklist?.name} />
-              </div>
+      onClose={onClose}
+      icon={headerIcon[mode]}
+      title={headerTitle[mode]}>
+      {checklistLoading ? (
+        <SkeletonLoader />
+      ) : isView ? (
+        <>
+          <div className="app-modal__group">
+            <p className="app-modal__group-label">Store Checklist Details</p>
+            <div className="app-modal__stack">
+              <ViewField label="Code" value={rowData?.code} />
+              <ViewField label="Store" value={rowData?.store?.name} />
+              <ViewField label="Checklist" value={rowData?.checklist?.name} />
             </div>
+          </div>
 
-            <div className="scm__footer">
-              <UniversalButton
-                label="Edit"
-                icon={<EditIcon />}
-                onClick={() => setMode("edit")}
-                modalVariant={true}
-              />
-            </div>
-          </>
-        ) : (
-          <form onSubmit={handleSubmit(onSubmit)} noValidate>
-            <div className="scm__group">
-              <p className="scm__group-label">Store Checklist Details</p>
-              <div className="scm__stack">
-                <Controller
-                  name="store_id"
-                  control={control}
-                  render={({ field }) => (
-                    <StoreAutocomplete
-                      value={field.value}
-                      onChange={field.onChange}
-                      onSelectOption={(store) => setSelectedStore(store)}
-                      error={!!errors.store_id}
-                      disabledIds={usedStoreIds}
-                      loading={isUsedLoading}
-                      displayValue={
-                        selectedId ? rowData?.store?.name : undefined
-                      }
-                    />
-                  )}
-                />
-                {errors.store_id && (
-                  <p className="scm__error" style={{ marginTop: 6 }}>
-                    <ReportProblemIcon />
-                    {errors.store_id?.message}
-                  </p>
+          <div className="app-modal__footer">
+            <UniversalButton
+              label="Edit"
+              icon={<EditIcon />}
+              onClick={() => setMode("edit")}
+              modalVariant={true}
+            />
+          </div>
+        </>
+      ) : (
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <div className="app-modal__group">
+            <p className="app-modal__group-label">Store Checklist Details</p>
+            <div className="app-modal__stack">
+              <Controller
+                name="store_id"
+                control={control}
+                render={({ field }) => (
+                  <StoreAutocomplete
+                    value={field.value}
+                    onChange={field.onChange}
+                    onSelectOption={(store) => setSelectedStore(store)}
+                    error={!!errors.store_id}
+                    disabledIds={usedStoreIds}
+                    loading={isUsedLoading}
+                    displayValue={
+                      selectedId ? rowData?.store?.name : undefined
+                    }
+                  />
                 )}
-
-                <Controller
-                  name="checklist_id"
-                  control={control}
-                  render={({ field }) => (
-                    <ChecklistAutocomplete
-                      value={field.value}
-                      onChange={field.onChange}
-                      onSelectOption={(checklist) =>
-                        setSelectedChecklist(checklist)
-                      }
-                      error={!!errors.checklist_id}
-                      disabledIds={usedChecklistIds}
-                      loading={isUsedLoading}
-                      displayValue={
-                        selectedId ? rowData?.checklist?.name : undefined
-                      }
-                    />
-                  )}
-                />
-                {errors.checklist_id && (
-                  <p className="scm__error" style={{ marginTop: 6 }}>
-                    <ReportProblemIcon />
-                    {errors.checklist_id?.message}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="scm__footer">
-              {selectedId && <BackButton onClick={() => setMode("view")} />}
-              <ConfirmButton
-                label={
-                  isLoading ? "Saving..." : mode === "edit" ? "Update" : "Save"
-                }
-                onClick={handleSubmit(onSubmit)}
-                disabled={isLoading || isUsedLoading}
               />
+              {errors.store_id && (
+                <p className="app-modal__error" style={{ marginTop: 6 }}>
+                  <ReportProblemIcon />
+                  {errors.store_id?.message}
+                </p>
+              )}
+
+              <Controller
+                name="checklist_id"
+                control={control}
+                render={({ field }) => (
+                  <ChecklistAutocomplete
+                    value={field.value}
+                    onChange={field.onChange}
+                    onSelectOption={(checklist) =>
+                      setSelectedChecklist(checklist)
+                    }
+                    error={!!errors.checklist_id}
+                    disabledIds={usedChecklistIds}
+                    loading={isUsedLoading}
+                    displayValue={
+                      selectedId ? rowData?.checklist?.name : undefined
+                    }
+                  />
+                )}
+              />
+              {errors.checklist_id && (
+                <p className="app-modal__error" style={{ marginTop: 6 }}>
+                  <ReportProblemIcon />
+                  {errors.checklist_id?.message}
+                </p>
+              )}
             </div>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
+          </div>
+
+          <div className="app-modal__footer">
+            {selectedId && <BackButton onClick={() => setMode("view")} />}
+            <ConfirmButton
+              label={
+                isLoading ? "Saving..." : mode === "edit" ? "Update" : "Save"
+              }
+              onClick={handleSubmit(onSubmit)}
+              disabled={isLoading || isUsedLoading}
+            />
+          </div>
+        </form>
+      )}
+    </AppModal>
   );
 };
 

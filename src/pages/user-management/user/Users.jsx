@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useRememberQueryParams } from "../../../hooks/useRememberQueryParams";
 import useDebounce from "../../../hooks/useDebounce";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
-import AddIcon from "@mui/icons-material/Add";
 import Chip from "@mui/material/Chip";
 import PageContainer from "../../../reusable-components/page-container/PageContainer";
 import UniversalTable from "../../../reusable-components/universal-table/UniversalTable";
@@ -14,20 +13,21 @@ import {
 import {
   useGetUsersQuery,
   useArchiveUserMutation,
+  useResetPasswordMutation,
 } from "../../../features/api/usermanagement/userApi";
 import ConfirmDialog from "../../../reusable-components/comfirm-dialog/ConfirmDialog";
 import RowMenu from "../../../reusable-components/row-menu/RowMenu";
 import UsersModal from "./UsersModal";
-import "./Users.scss";
 import {
   getChipName,
   useChipColors,
   CHIP_SX,
 } from "../../../components/accountmenu/ChipColorPickerDialog";
+import "./Users.scss";
 
 const buildColumns = (isArchived) => [
   {
-    key: "employee_id",
+    key: "id_no",
     label: "Employee ID",
     sortable: true,
     render: (_, row) =>
@@ -67,6 +67,8 @@ const buildColumns = (isArchived) => [
   },
 ];
 
+const getUserId = (row) => row?.id ?? row?.user_id ?? row?.userId ?? null;
+
 const Users = () => {
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -79,7 +81,10 @@ const Users = () => {
   const debouncedSearch = useDebounce(search, 500);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [resetPasswordConfirmOpen, setResetPasswordConfirmOpen] =
+    useState(false);
+  const [toResetPassword, setToResetPassword] = useState(null);
+  const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
   const [toArchive, setToArchive] = useState(null);
   const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
   const [toRestore, setToRestore] = useState(null);
@@ -88,15 +93,19 @@ const Users = () => {
 
   const currentStatus = showArchived ? "inactive" : "active";
 
-  const { data, isFetching, error } = useGetUsersQuery({
+  const { data, isFetching, refetch } = useGetUsersQuery({
     status: currentStatus,
     search: debouncedSearch,
     page,
     per_page: rowsPerPage,
+    sort_by: sortBy,
+    sort_order: sortOrder,
   });
+
+  const [resetPassword, { isLoading: isResettingPassword }] =
+    useResetPasswordMutation();
   const [archiveUser, { isLoading: isArchiving }] = useArchiveUserMutation();
 
-  const is404 = error?.status === 404;
   const tableData = data?.data?.data ?? [];
   const total = data?.data?.total ?? 0;
 
@@ -114,12 +123,8 @@ const Users = () => {
     setPage(1);
   };
 
-  const handleAddClick = () => {
-    setSelectedId(null);
-    setModalOpen(true);
-  };
   const handleRowClick = (row) => {
-    setSelectedId(row.id);
+    setSelectedId(getUserId(row));
     setModalOpen(true);
   };
   const handleClose = () => {
@@ -127,21 +132,50 @@ const Users = () => {
     setSelectedId(null);
   };
 
+  const showError = () =>
+    window.__snackbar__?.enqueueSnackbar(
+      "Something went wrong. Please try again.",
+      { variant: "error" },
+    );
+
+  const handleResetPasswordClick = (row) => {
+    setToResetPassword(row);
+    setResetPasswordConfirmOpen(true);
+  };
+  const handleConfirmResetPassword = async () => {
+    if (!toResetPassword) return;
+    try {
+      const compositeId = `${toResetPassword.id_prefix}-${toResetPassword.id_no}`;
+      await resetPassword({ id: compositeId }).unwrap();
+      window.__snackbar__?.enqueueSnackbar("Password reset successfully.", {
+        variant: "success",
+      });
+      setResetPasswordConfirmOpen(false);
+      setToResetPassword(null);
+      refetch();
+    } catch (err) {
+      console.error("Reset password failed:", err);
+      showError();
+    }
+  };
+
   const handleArchiveClick = (row) => {
     setToArchive(row);
-    setConfirmOpen(true);
+    setArchiveConfirmOpen(true);
   };
   const handleConfirmArchive = async () => {
+    if (!toArchive) return;
     try {
-      await archiveUser(toArchive.id).unwrap();
+      await archiveUser(getUserId(toArchive)).unwrap();
       window.__snackbar__?.enqueueSnackbar("User archived successfully.", {
         variant: "success",
       });
-      setConfirmOpen(false);
+      setArchiveConfirmOpen(false);
       setToArchive(null);
       resetAfterArchive();
     } catch (err) {
       console.error("Archive failed:", err);
+      showError();
     }
   };
 
@@ -150,8 +184,9 @@ const Users = () => {
     setRestoreConfirmOpen(true);
   };
   const handleConfirmRestore = async () => {
+    if (!toRestore) return;
     try {
-      await archiveUser(toRestore.id).unwrap();
+      await archiveUser(getUserId(toRestore)).unwrap();
       window.__snackbar__?.enqueueSnackbar("User restored successfully.", {
         variant: "success",
       });
@@ -160,6 +195,7 @@ const Users = () => {
       resetAfterRestore();
     } catch (err) {
       console.error("Restore failed:", err);
+      showError();
     }
   };
 
@@ -168,13 +204,8 @@ const Users = () => {
       <PageContainer
         title="Users"
         titleIcon={<PersonAddIcon />}
-        isEmpty={!isFetching && (tableData.length === 0 || is404)}
         actions={
           <>
-            <button className="users__add-btn" onClick={handleAddClick}>
-              <AddIcon sx={{ fontSize: "1.1rem" }} />
-              Add User
-            </button>
             <ArchivedButton
               active={showArchived}
               onClick={() => {
@@ -212,6 +243,7 @@ const Users = () => {
           actions={(row) => (
             <RowMenu
               isArchived={showArchived}
+              onResetPassword={() => handleResetPasswordClick(row)}
               onArchive={() => handleArchiveClick(row)}
               onRestore={() => handleRestoreClick(row)}
             />
@@ -223,12 +255,28 @@ const Users = () => {
         open={modalOpen}
         onClose={handleClose}
         selectedId={selectedId}
+        onPasswordChanged={refetch}
       />
 
       <ConfirmDialog
-        open={confirmOpen}
+        open={resetPasswordConfirmOpen}
         onClose={() => {
-          setConfirmOpen(false);
+          if (isResettingPassword) return;
+          setResetPasswordConfirmOpen(false);
+          setToResetPassword(null);
+        }}
+        onConfirm={handleConfirmResetPassword}
+        isLoading={isResettingPassword}
+        title="Reset Password"
+        message={`Are you sure you want to reset the password of "${toResetPassword?.first_name} ${toResetPassword?.last_name}"?`}
+        confirmLabel="Reset Password"
+      />
+
+      <ConfirmDialog
+        open={archiveConfirmOpen}
+        onClose={() => {
+          if (isArchiving) return;
+          setArchiveConfirmOpen(false);
           setToArchive(null);
         }}
         onConfirm={handleConfirmArchive}
@@ -240,6 +288,7 @@ const Users = () => {
       <ConfirmDialog
         open={restoreConfirmOpen}
         onClose={() => {
+          if (isArchiving) return;
           setRestoreConfirmOpen(false);
           setToRestore(null);
         }}

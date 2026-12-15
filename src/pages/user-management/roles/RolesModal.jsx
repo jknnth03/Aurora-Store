@@ -2,10 +2,6 @@ import { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import Dialog from "@mui/material/Dialog";
-import DialogContent from "@mui/material/DialogContent";
-import IconButton from "@mui/material/IconButton";
-import CloseIcon from "@mui/icons-material/Close";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
 import EditIcon from "@mui/icons-material/Edit";
 import RemoveRedEyeIcon from "@mui/icons-material/RemoveRedEye";
@@ -23,6 +19,7 @@ import {
   useUpdateRoleMutation,
 } from "../../../features/api/usermanagement/rolesApi";
 import "./RolesModal.scss";
+import AppModal from "../../../reusable-components/app-modal/AppModal";
 
 const schema = yup.object({
   name: yup.string().required("Role name is required"),
@@ -57,11 +54,11 @@ const flattenModules = (modules) => {
 const ALL_PERMISSIONS = flattenModules(MODULES);
 
 const SkeletonLoader = () => (
-  <div className="rm__skeleton-wrap">
+  <div className="app-modal__skeleton-wrap">
     {[50, 75, 60, 80].map((w, i) => (
       <span key={i} className="ut__skeleton" style={{ width: `${w}%` }} />
     ))}
-    <div className="rm__skeleton-footer">
+    <div className="app-modal__skeleton-footer">
       <span className="ut__skeleton" style={{ width: "28%" }} />
     </div>
   </div>
@@ -168,25 +165,25 @@ const PermissionsAutocomplete = ({
 
   return (
     <div
-      className={`rm__ac rm__ac--tree${error ? " rm__ac--error" : ""}${disabled ? " rm__ac--disabled" : ""}`}>
-      <label className="rm__label">
-        Permissions <span className="rm__required">*</span>
+      className={`roles-modal__ac roles-modal__ac--tree${error ? " roles-modal__ac--error" : ""}${disabled ? " roles-modal__ac--disabled" : ""}`}>
+      <label className="app-modal__label">
+        Permissions <span className="app-modal__required">*</span>
       </label>
 
-      <div className="rm__tree">
+      <div className="roles-modal__tree">
         <div
-          className={`rm__tree-selectall${disabled ? " rm__tree-selectall--disabled" : ""}`}
+          className={`roles-modal__tree-selectall${disabled ? " roles-modal__tree-selectall--disabled" : ""}`}
           onClick={disabled ? undefined : handleSelectAll}>
           <span
-            className={`rm__ac-checkbox${
+            className={`roles-modal__ac-checkbox${
               isAllSelected
-                ? " rm__ac-checkbox--checked"
+                ? " roles-modal__ac-checkbox--checked"
                 : isIndeterminate
-                  ? " rm__ac-checkbox--indeterminate"
+                  ? " roles-modal__ac-checkbox--indeterminate"
                   : ""
-            }${disabled ? " rm__ac-checkbox--disabled" : ""}`}
+            }${disabled ? " roles-modal__ac-checkbox--disabled" : ""}`}
           />
-          <span className="rm__tree-selectall-label">Select All</span>
+          <span className="roles-modal__tree-selectall-label">Select All</span>
         </div>
 
         {filteredModules.map(([key, mod]) => {
@@ -197,22 +194,22 @@ const PermissionsAutocomplete = ({
           return (
             <div
               key={key}
-              className={`rm__tree-module${disabled ? " rm__tree-module--disabled" : ""}`}>
-              <div className="rm__tree-parent">
+              className={`roles-modal__tree-module${disabled ? " roles-modal__tree-module--disabled" : ""}`}>
+              <div className="roles-modal__tree-parent">
                 <span
-                  className={`rm__ac-checkbox${
+                  className={`roles-modal__ac-checkbox${
                     parentState === "all" ||
                     (!hasChildren && value.includes(mod.permissionId))
-                      ? " rm__ac-checkbox--checked"
+                      ? " roles-modal__ac-checkbox--checked"
                       : parentState === "indeterminate"
-                        ? " rm__ac-checkbox--indeterminate"
+                        ? " roles-modal__ac-checkbox--indeterminate"
                         : ""
-                  }${disabled ? " rm__ac-checkbox--disabled" : ""}`}
+                  }${disabled ? " roles-modal__ac-checkbox--disabled" : ""}`}
                   onClick={disabled ? undefined : () => handleParentToggle(mod)}
                 />
-                <span className="rm__tree-parent-icon">{mod.icon}</span>
+                <span className="roles-modal__tree-parent-icon">{mod.icon}</span>
                 <span
-                  className={`rm__tree-parent-label${disabled ? " rm__tree-parent-label--disabled" : ""}`}
+                  className={`roles-modal__tree-parent-label${disabled ? " roles-modal__tree-parent-label--disabled" : ""}`}
                   onClick={
                     disabled ? undefined : () => handleParentToggle(mod)
                   }>
@@ -220,7 +217,7 @@ const PermissionsAutocomplete = ({
                 </span>
                 {hasChildren && (
                   <span
-                    className={`rm__tree-expand${disabled ? " rm__tree-expand--disabled" : ""}`}
+                    className={`roles-modal__tree-expand${disabled ? " roles-modal__tree-expand--disabled" : ""}`}
                     onClick={disabled ? undefined : () => toggleExpand(key)}>
                     {isExpanded ? <ArrowDropUpIcon /> : <ArrowDropDownIcon />}
                   </span>
@@ -228,20 +225,20 @@ const PermissionsAutocomplete = ({
               </div>
 
               {hasChildren && isExpanded && (
-                <div className="rm__tree-children">
+                <div className="roles-modal__tree-children">
                   {Object.entries(mod.children).map(([cKey, child]) => (
                     <div
                       key={cKey}
-                      className={`rm__tree-child${value.includes(child.permissionId) ? " rm__tree-child--selected" : ""}${disabled ? " rm__tree-child--disabled" : ""}`}
+                      className={`roles-modal__tree-child${value.includes(child.permissionId) ? " roles-modal__tree-child--selected" : ""}${disabled ? " roles-modal__tree-child--disabled" : ""}`}
                       onClick={
                         disabled
                           ? undefined
                           : () => handleChildToggle(child.permissionId, mod)
                       }>
                       <span
-                        className={`rm__ac-checkbox${value.includes(child.permissionId) ? " rm__ac-checkbox--checked" : ""}${disabled ? " rm__ac-checkbox--disabled" : ""}`}
+                        className={`roles-modal__ac-checkbox${value.includes(child.permissionId) ? " roles-modal__ac-checkbox--checked" : ""}${disabled ? " roles-modal__ac-checkbox--disabled" : ""}`}
                       />
-                      <span className="rm__tree-child-icon">{child.icon}</span>
+                      <span className="roles-modal__tree-child-icon">{child.icon}</span>
                       <span>{child.displayName}</span>
                     </div>
                   ))}
@@ -324,134 +321,117 @@ const RolesModal = ({ open, onClose, selectedId = null }) => {
   };
 
   const headerIcon = {
-    add: <PeopleAltIcon className="rm__header-icon" />,
-    view: <RemoveRedEyeIcon className="rm__header-icon" />,
-    edit: <EditIcon className="rm__header-icon" />,
+    add: <PeopleAltIcon className="app-modal__header-icon" />,
+    view: <RemoveRedEyeIcon className="app-modal__header-icon" />,
+    edit: <EditIcon className="app-modal__header-icon" />,
   };
 
   const headerTitle = { add: "Add Role", view: "View Role", edit: "Edit Role" };
   const isView = mode === "view";
 
   return (
-    <Dialog
+    <AppModal
       open={open}
-      onClose={(e, reason) => {
-        if (reason === "backdropClick") return;
-        onClose();
-      }}
-      disableEscapeKeyDown
-      maxWidth="xs"
-      fullWidth
-      PaperProps={{ className: "rm__paper" }}>
-      <div className="rm__header">
-        <div className="rm__header-title">
-          {headerIcon[mode]}
-          <span>{headerTitle[mode]}</span>
-        </div>
-        <IconButton className="rm__close" onClick={onClose} size="small">
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </div>
-
-      <DialogContent className="rm__content">
-        {roleLoading ? (
-          <SkeletonLoader />
-        ) : isView ? (
-          <>
-            <div className="rm__group">
-              <p className="rm__group-label">Role Details</p>
-              <div className="rm__field">
-                <div className="rm__input-wrap rm__input-wrap--disabled">
-                  <label className="rm__label">Role Name</label>
-                  <input
-                    type="text"
-                    value={selectedRow?.name ?? ""}
-                    disabled
-                    readOnly
-                  />
-                </div>
+      onClose={onClose}
+      icon={headerIcon[mode]}
+      title={headerTitle[mode]}>
+      {roleLoading ? (
+        <SkeletonLoader />
+      ) : isView ? (
+        <>
+          <div className="app-modal__group">
+            <p className="app-modal__group-label">Role Details</p>
+            <div className="app-modal__field">
+              <div className="app-modal__input-wrap app-modal__input-wrap--disabled">
+                <label className="app-modal__label">Role Name</label>
+                <input
+                  type="text"
+                  value={selectedRow?.name ?? ""}
+                  disabled
+                  readOnly
+                />
               </div>
             </div>
+          </div>
 
-            <div className="rm__group">
-              <p className="rm__group-label">Permissions</p>
-              <PermissionsAutocomplete
-                value={selectedRow?.access_permission ?? []}
-                onChange={() => {}}
-                error={false}
-                disabled
-              />
-            </div>
+          <div className="app-modal__group">
+            <p className="app-modal__group-label">Permissions</p>
+            <PermissionsAutocomplete
+              value={selectedRow?.access_permission ?? []}
+              onChange={() => {}}
+              error={false}
+              disabled
+            />
+          </div>
 
-            <div className="rm__footer">
-              <UniversalButton
-                label="Edit"
-                icon={<EditIcon />}
-                onClick={() => setMode("edit")}
-                modalVariant={true}
-              />
-            </div>
-          </>
-        ) : (
-          <form onSubmit={handleSubmit(onSubmit)} noValidate>
-            <div className="rm__group">
-              <p className="rm__group-label">Role Details</p>
-              <div className="rm__field">
-                <div
-                  className={`rm__input-wrap${errors.name ? " rm__input-wrap--error" : ""}`}>
-                  <label className="rm__label">
-                    Role Name <span className="rm__required">*</span>
-                  </label>
-                  <input type="text" {...register("name")} autoComplete="off" />
-                </div>
-                {errors.name && (
-                  <p className="rm__error">
-                    <ReportProblemIcon />
-                    {errors.name?.message}
-                  </p>
-                )}
+          <div className="app-modal__footer">
+            <UniversalButton
+              label="Edit"
+              icon={<EditIcon />}
+              onClick={() => setMode("edit")}
+              modalVariant={true}
+            />
+          </div>
+        </>
+      ) : (
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <div className="app-modal__group">
+            <p className="app-modal__group-label">Role Details</p>
+            <div className="app-modal__field">
+              <div
+                className={`app-modal__input-wrap${errors.name ? " app-modal__input-wrap--error" : ""}`}>
+                <label className="app-modal__label">
+                  Role Name <span className="app-modal__required">*</span>
+                </label>
+                <input type="text" {...register("name")} autoComplete="off" />
               </div>
-            </div>
-
-            <div className="rm__group">
-              <p className="rm__group-label">Permissions</p>
-              <Controller
-                name="access_permission"
-                control={control}
-                render={({ field }) => (
-                  <PermissionsAutocomplete
-                    value={field.value}
-                    onChange={field.onChange}
-                    error={!!errors.access_permission}
-                  />
-                )}
-              />
-              {errors.access_permission && (
-                <p className="rm__error" style={{ marginTop: 6 }}>
+              {errors.name && (
+                <p className="app-modal__error">
                   <ReportProblemIcon />
-                  {errors.access_permission?.message}
+                  {errors.name?.message}
                 </p>
               )}
             </div>
+          </div>
 
-            <div className="rm__footer">
-              {selectedId && <BackButton onClick={() => setMode("view")} />}
-              <ConfirmButton
-                label={
-                  isLoading
-                    ? "Saving..."
-                    : mode === "edit"
-                      ? "Save Changes"
-                      : "Add Role"
-                }
-                onClick={handleSubmit(onSubmit)}
-                disabled={isLoading}
-              />
-            </div>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
+          <div className="app-modal__group">
+            <p className="app-modal__group-label">Permissions</p>
+            <Controller
+              name="access_permission"
+              control={control}
+              render={({ field }) => (
+                <PermissionsAutocomplete
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={!!errors.access_permission}
+                />
+              )}
+            />
+            {errors.access_permission && (
+              <p className="app-modal__error" style={{ marginTop: 6 }}>
+                <ReportProblemIcon />
+                {errors.access_permission?.message}
+              </p>
+            )}
+          </div>
+
+          <div className="app-modal__footer">
+            {selectedId && <BackButton onClick={() => setMode("view")} />}
+            <ConfirmButton
+              label={
+                isLoading
+                  ? "Saving..."
+                  : mode === "edit"
+                    ? "Save Changes"
+                    : "Add Role"
+              }
+              onClick={handleSubmit(onSubmit)}
+              disabled={isLoading}
+            />
+          </div>
+        </form>
+      )}
+    </AppModal>
   );
 };
 

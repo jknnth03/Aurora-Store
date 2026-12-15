@@ -3,9 +3,9 @@ import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import UnfoldMoreIcon from "@mui/icons-material/UnfoldMore";
 import NoDataFound from "../../reusable-components/nodatafound/NoDataFound";
-import "./QAChecklistTable.scss";
+import "./QADashboardTable.scss";
 
-const QAChecklistTable = ({
+const QADashboardTable = ({
   columns = [],
   data,
   isLoading = false,
@@ -148,4 +148,4 @@ const QAChecklistTable = ({
   );
 };
 
-export default QAChecklistTable;
+export default QADashboardTable;

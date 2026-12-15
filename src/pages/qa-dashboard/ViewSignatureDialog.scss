@@ -20,7 +20,7 @@
 
   &__header-icon {
     color: #e87722;
-    font-size: 18px !important;
+    font-size: calc(18px * var(--icon-scale, 1)) !important;
   }
 
   &__header-title {

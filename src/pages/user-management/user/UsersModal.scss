@@ -4,15 +4,12 @@
   &__paper {
     border-radius: 14px !important;
     font-family: "Poppins", sans-serif;
-    background: var(--bg-paper, #fff) !important;
+    background: $bg-main !important;
     box-shadow: 0 8px 40px rgba(0, 0, 0, 0.14) !important;
     overflow: hidden !important;
-    display: flex !important;
-    flex-direction: column !important;
-    max-height: 90vh !important;
 
     [data-theme="dark"] & {
-      background: var(--bg-paper, #1e1e2a) !important;
+      background: $bg-main !important;
     }
   }
 
@@ -21,7 +18,6 @@
     align-items: center;
     justify-content: space-between;
     padding: 16px 20px 12px;
-    flex-shrink: 0;
   }
 
   &__header-title {
@@ -63,10 +59,10 @@
   }
 
   &__content {
-    padding: 16px 20px !important;
+    padding: 16px 20px 32px !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
-    flex: 1 1 auto !important;
+    max-height: 70vh;
 
     &:not(:hover) {
       scrollbar-width: none;
@@ -131,7 +127,9 @@
     position: absolute;
     top: -9px;
     left: 12px;
-    background: var(--bg-paper, #fff);
+    // Top half matches the modal background, bottom half matches the input background,
+    // so no colored patch shows on the border
+    background: linear-gradient(to bottom, $bg-main 9px, $bg-paper 9px);
     padding: 0 4px;
     font-size: 0.68rem;
     font-weight: 400;
@@ -144,14 +142,14 @@
     font-family: "Poppins", sans-serif;
 
     [data-theme="dark"] & {
-      background: var(--bg-paper, #1e1e2a);
+      background: linear-gradient(to bottom, $bg-main 9px, $bg-paper 9px);
       color: rgba(255, 255, 255, 0.4);
     }
   }
 
   &__required {
     color: $status-error;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     font-weight: 700;
     line-height: 1;
     margin-left: 2px;
@@ -160,14 +158,14 @@
   &__input-wrap {
     display: flex;
     align-items: center;
-    border: 1.5px solid var(--border-color, rgba(0, 0, 0, 0.08));
+    border: 1.5px solid $border-color;
     border-radius: 8px;
-    background: var(--bg-paper, #fff);
+    background: $bg-paper;
     padding: 0 12px;
     transition: border-color 0.2s;
 
     [data-theme="dark"] & {
-      background: var(--bg-paper, #1e1e2a);
+      background: $bg-paper;
       border-color: rgba(255, 255, 255, 0.12);
     }
 
@@ -189,7 +187,7 @@
 
     &--disabled {
       background: rgba($primary-main, 0.03) !important;
-      border-color: var(--border-color, rgba(0, 0, 0, 0.08)) !important;
+      border-color: $border-color !important;
       cursor: default;
       pointer-events: none;
 
@@ -213,6 +211,14 @@
       }
     }
 
+    &--phone {
+      padding: 0;
+
+      .um__phone-input-field {
+        padding: 11px 12px 11px 14px !important;
+      }
+    }
+
     input,
     select {
       flex: 1;
@@ -221,7 +227,7 @@
       padding: 11px 0;
       font-size: 0.82rem;
       font-weight: 400;
-      color: var(--text-primary, #1a1a2e);
+      color: $text-primary;
       outline: none;
       font-family: "Poppins", sans-serif;
 
@@ -235,27 +241,12 @@
     cursor: pointer;
 
     option {
-      background: var(--bg-paper, #fff);
-      color: var(--text-primary, #1a1a2e);
+      background: $bg-main;
+      color: $text-primary;
 
       [data-theme="dark"] & {
-        background: var(--bg-paper, #1e1e2a);
+        background: $bg-paper;
       }
-    }
-  }
-
-  &__toggle-pass {
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 0;
-    color: $text-muted;
-    display: flex;
-    align-items: center;
-    transition: color 0.2s;
-
-    &:hover {
-      color: $primary-main;
     }
   }
 
@@ -275,27 +266,59 @@
     }
   }
 
-  &__pass-note {
-    font-size: 0.7rem;
-    color: $text-muted;
-    font-family: "Poppins", sans-serif;
-    margin: -8px 0 12px;
-    font-style: italic;
-  }
-
   &__skeleton-wrap {
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
+    flex-direction: column;
+    gap: 16px;
     padding: 4px 0;
+  }
 
-    .ut__skeleton {
-      height: 44px;
-      border-radius: 8px;
-      display: block;
-      flex: 1 1 calc(50% - 6px);
-      min-width: 120px;
+  &__skeleton-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    .um__grid {
+      gap: 12px;
     }
+  }
+
+  &__skeleton-label {
+    height: 11px !important;
+    width: 28% !important;
+    border-radius: 4px !important;
+    flex: none !important;
+    min-width: unset !important;
+  }
+
+  &__skeleton-field {
+    height: 44px !important;
+    border-radius: 8px !important;
+    display: block !important;
+    width: 100% !important;
+    flex: none !important;
+    min-width: unset !important;
+  }
+
+  &__skeleton-footer {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    margin-top: 8px;
+    padding-top: 16px;
+    border-top: 1px solid $border-color;
+
+    [data-theme="dark"] & {
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+  }
+
+  &__skeleton-btn {
+    height: 36px !important;
+    width: 28% !important;
+    border-radius: 8px !important;
+    flex: none !important;
+    min-width: unset !important;
   }
 
   &__footer {
@@ -303,141 +326,28 @@
     align-items: center;
     justify-content: flex-end;
     gap: 10px;
-    padding: 14px 20px;
-    border-top: 1px solid var(--border-color, rgba(0, 0, 0, 0.08));
-    flex-shrink: 0;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid $border-color;
 
     [data-theme="dark"] & {
       border-color: rgba(255, 255, 255, 0.08);
     }
-  }
 
-  &__edit-footer-btn {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-family: "Poppins", sans-serif;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: #fff;
-    background: $primary-main;
-    border: none;
-    border-radius: 8px;
-    padding: 8px 20px;
-    cursor: pointer;
-    transition: opacity 0.15s;
-
-    &:hover {
-      opacity: 0.88;
-    }
-
-    svg {
-      font-size: 0.9rem !important;
-    }
-
-    [data-theme="dark"] & {
-      background: $secondary-main;
-      color: $secondary-contrast;
-    }
-  }
-
-  &__submit-btn {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-family: "Poppins", sans-serif;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: #fff;
-    background: $primary-main;
-    border: none;
-    border-radius: 8px;
-    padding: 8px 20px;
-    cursor: pointer;
-    transition: opacity 0.15s;
-
-    &:hover {
-      opacity: 0.88;
-    }
-
-    &:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    [data-theme="dark"] & {
-      background: $secondary-main;
-      color: $secondary-contrast;
-    }
-  }
-
-  &__cancel-btn {
-    font-family: "Poppins", sans-serif;
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: $text-muted;
-    background: transparent;
-    border: 1.5px solid var(--border-color, rgba(0, 0, 0, 0.08));
-    border-radius: 8px;
-    padding: 7px 18px;
-    cursor: pointer;
-    transition:
-      border-color 0.15s,
-      color 0.15s;
-
-    &:hover {
-      border-color: $primary-main;
-      color: $primary-main;
-    }
-
-    [data-theme="dark"] & {
-      border-color: rgba(255, 255, 255, 0.15);
-      color: rgba(255, 255, 255, 0.5);
-
-      &:hover {
-        border-color: $secondary-main;
-        color: $secondary-main;
-      }
-    }
-  }
-
-  &__back-btn {
-    font-family: "Poppins", sans-serif;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: $secondary-contrast;
-    background: transparent;
-    border: 1.5px dashed var(--border-color, rgba(0, 0, 0, 0.08));
-    border-radius: 8px;
-    padding: 7px 16px;
-    cursor: pointer;
-    opacity: 0.75;
-    transition:
-      opacity 0.15s,
-      border-color 0.15s;
-
-    &:hover {
-      opacity: 1;
-      border-color: $secondary-contrast;
-    }
-
-    [data-theme="dark"] & {
-      color: $text-muted;
-      border-color: rgba(255, 255, 255, 0.12);
-
-      &:hover {
-        color: $text-secondary;
-        opacity: 1;
-        border-color: $text-muted;
-      }
+    > * {
+      height: 34px !important;
+      min-height: unset !important;
+      max-height: 34px !important;
+      box-sizing: border-box;
+      border-radius: 8px !important;
     }
   }
 
   &__ac {
     position: relative;
-    border: 1.5px solid var(--border-color, rgba(0, 0, 0, 0.08));
+    border: 1.5px solid $border-color;
     border-radius: 8px;
-    background: var(--bg-paper, #fff);
+    background: $bg-paper;
     transition: border-color 0.2s;
 
     [data-theme="dark"] & {
@@ -497,7 +407,7 @@
     outline: none;
     font-family: "Poppins", sans-serif;
     font-size: 0.82rem;
-    color: var(--text-primary, #1a1a2e);
+    color: $text-primary;
     padding: 0;
 
     &::placeholder {
@@ -512,7 +422,7 @@
   &__ac-value {
     font-size: 0.82rem;
     font-weight: 400;
-    color: var(--text-primary, #1a1a2e);
+    color: $text-primary;
     font-family: "Poppins", sans-serif;
 
     [data-theme="dark"] & {
@@ -527,16 +437,17 @@
   }
 
   &__ac-dropdown {
-    border: 1.5px solid var(--border-color, rgba(0, 0, 0, 0.08));
-    border-radius: 8px;
-    background: var(--bg-paper, #fff);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-    overflow: hidden;
+    position: static;
     margin-top: 4px;
+    margin-bottom: 8px;
+    border: 1.5px solid $border-color;
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    background: $bg-paper;
+    overflow: hidden;
 
     [data-theme="dark"] & {
       border-color: rgba(255, 255, 255, 0.12);
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
     }
   }
 
@@ -562,7 +473,7 @@
     padding: 10px 14px;
     font-size: 0.8rem;
     font-family: "Poppins", sans-serif;
-    color: var(--text-primary, #1a1a2e);
+    color: $text-primary;
     cursor: pointer;
     transition: background 0.12s;
 
@@ -595,5 +506,35 @@
     text-align: center;
     padding: 16px;
     margin: 0;
+  }
+
+  &__phone-prefix {
+    padding: 11px 8px 11px 12px;
+    color: $text-muted;
+    font-size: 0.82rem;
+    border-right: 1.5px solid $border-color;
+    user-select: none;
+    font-family: "Poppins", sans-serif;
+    flex-shrink: 0;
+
+    [data-theme="dark"] & {
+      color: rgba(255, 255, 255, 0.5);
+      border-right-color: rgba(255, 255, 255, 0.12);
+    }
+  }
+
+  &__phone-input-field {
+    border: none;
+    background: transparent;
+    padding: 11px 12px 11px 14px;
+    flex: 1;
+    font-size: 0.82rem;
+    outline: none;
+    color: $text-primary;
+    font-family: "Poppins", sans-serif;
+
+    [data-theme="dark"] & {
+      color: rgba(255, 255, 255, 0.85);
+    }
   }
 }

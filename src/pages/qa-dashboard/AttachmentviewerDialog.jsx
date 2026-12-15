@@ -7,7 +7,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import "./AttachmentViewerDialog.scss";
+import "./AttachmentviewerDialog.scss";
 import "./AttachmentViewerNav.scss";
 
 const BASE_URL = (import.meta.env.VITE_AURORA_ENDPOINT || "").replace(

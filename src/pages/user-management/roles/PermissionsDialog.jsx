@@ -26,9 +26,9 @@ const PermissionsDialog = ({ open, onClose, role }) => {
         if (e.target === overlayRef.current) onClose();
       }}>
       <div className="pd__paper">
-        <div className="rm__header">
-          <span className="rm__header-title">
-            <SecurityIcon className="rm__header-icon" />
+        <div className="app-modal__header">
+          <span className="app-modal__header-title">
+            <SecurityIcon className="app-modal__header-icon" />
             {role.name}
           </span>
           <button className="pd__close-btn" onClick={onClose}>
@@ -36,8 +36,8 @@ const PermissionsDialog = ({ open, onClose, role }) => {
           </button>
         </div>
 
-        <div className="rm__content">
-          <p className="rm__group-label">
+        <div className="app-modal__content">
+          <p className="app-modal__group-label">
             {permissions.length} permission{permissions.length !== 1 ? "s" : ""}{" "}
             assigned
           </p>
@@ -55,8 +55,8 @@ const PermissionsDialog = ({ open, onClose, role }) => {
           )}
         </div>
 
-        <div className="rm__footer">
-          <button className="rm__cancel-btn" onClick={onClose}>
+        <div className="app-modal__footer app-modal__footer--outside">
+          <button className="app-modal__cancel-btn" onClick={onClose}>
             Close
           </button>
         </div>

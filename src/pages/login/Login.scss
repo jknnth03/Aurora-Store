@@ -203,7 +203,7 @@
     transition: color 0.2s;
 
     svg {
-      font-size: 0.85rem;
+      font-size: calc(0.85rem * var(--icon-scale, 1));
       color: var(--text-login-label, #{$text-muted});
       transition: color 0.2s;
     }
@@ -248,7 +248,7 @@
     svg,
     .field-icon {
       color: var(--text-login-label, #{$text-muted});
-      font-size: 1.1rem;
+      font-size: calc(1.1rem * var(--icon-scale, 1));
       flex-shrink: 0;
     }
 
@@ -296,7 +296,7 @@
     font-family: "Poppins", sans-serif;
 
     svg {
-      font-size: 0.78rem !important;
+      font-size: calc(0.78rem * var(--icon-scale, 1)) !important;
     }
   }
 

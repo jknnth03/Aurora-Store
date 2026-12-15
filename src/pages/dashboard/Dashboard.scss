@@ -113,33 +113,21 @@
   white-space: nowrap;
 
   &--done {
-    background: #eaf3de;
-    color: #3b6d11;
-
-    [data-theme="dark"] & {
-      background: rgba(97, 163, 49, 0.18);
-      color: #97c459;
-    }
+    // Colors come from Chip Colors (account menu).
+    background: var(--chip-completed-bg);
+    color: var(--chip-completed-text);
   }
 
   &--pending {
-    background: #faeeda;
-    color: #854f0b;
-
-    [data-theme="dark"] & {
-      background: rgba(250, 199, 117, 0.15);
-      color: #fac775;
-    }
+    // Colors come from Chip Colors (account menu).
+    background: var(--chip-pending-bg);
+    color: var(--chip-pending-text);
   }
 
   &--prev {
-    background: #fcebeb;
-    color: #a32d2d;
-
-    [data-theme="dark"] & {
-      background: rgba(240, 149, 149, 0.15);
-      color: #f09595;
-    }
+    // Colors come from Chip Colors (account menu).
+    background: var(--chip-rejected-bg);
+    color: var(--chip-rejected-text);
   }
 }
 

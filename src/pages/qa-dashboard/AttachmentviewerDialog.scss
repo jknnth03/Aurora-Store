@@ -44,7 +44,7 @@ $bg: #fdf6ee;
   }
 
   &__header-icon {
-    font-size: 1.3rem !important;
+    font-size: calc(1.3rem * var(--icon-scale, 1)) !important;
     color: $accent !important;
     flex-shrink: 0;
   }

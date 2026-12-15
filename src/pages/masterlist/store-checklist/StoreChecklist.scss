@@ -1,36 +1,6 @@
 @use "../../../styles/colors" as *;
 
 .store-checklist {
-  &__more-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: $text-muted;
-    cursor: pointer;
-    transition:
-      color 0.15s,
-      background 0.15s;
-
-    &:hover {
-      color: $primary-main;
-      background: rgba($primary-main, 0.06);
-    }
-
-    [data-theme="dark"] & {
-      color: rgba(255, 255, 255, 0.5);
-
-      &:hover {
-        color: $secondary-main;
-        background: rgba($secondary-main, 0.08);
-      }
-    }
-  }
-
   &__eye-btn {
     display: flex;
     align-items: center;
@@ -61,8 +31,9 @@
   }
 }
 
-table thead tr th:nth-child(3),
-table tbody tr td:nth-child(3) {
+// Center the Checklist (eye) column — only on this page's table.
+.store-checklist-page table thead tr th:nth-child(3),
+.store-checklist-page table tbody tr td:nth-child(3) {
   text-align: center !important;
   padding-left: 0 !important;
   padding-right: 0 !important;

@@ -12,6 +12,8 @@ const userApi = apiSlice.injectEndpoints({
         page = 1,
         per_page = 10,
         role_id,
+        sort_by,
+        sort_order,
       } = {}) => ({
         url: "/users",
         params: {
@@ -20,6 +22,7 @@ const userApi = apiSlice.injectEndpoints({
           page,
           per_page,
           ...(role_id ? { role_id } : {}),
+          ...(sort_by ? { sort_by, sort_order } : {}),
         },
       }),
       providesTags: ["Users"],
@@ -54,6 +57,28 @@ const userApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["Users"],
     }),
+    changePassword: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/users/${id}/change-password`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: (result, error) => (error ? [] : ["Users"]),
+    }),
+    resetPassword: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/users/${id}/reset-password`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: (result, error) => (error ? [] : ["Users"]),
+    }),
+    getSedarEmployees: builder.query({
+      query: ({ search, page, per_page } = {}) => ({
+        url: "/sedar-employees",
+        params: { search, page, per_page },
+      }),
+    }),
     getActiveOneCharging: builder.query({
       query: ({ search = "" } = {}) => ({
         url: "/one_charging",
@@ -80,6 +105,9 @@ export const {
   useCreateUserMutation,
   useUpdateUserMutation,
   useArchiveUserMutation,
+  useChangePasswordMutation,
+  useResetPasswordMutation,
+  useGetSedarEmployeesQuery,
   useGetActiveOneChargingQuery,
   useLazyGetActiveOneChargingQuery,
   useSyncOneChargingMutation,

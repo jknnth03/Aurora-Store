@@ -4,6 +4,8 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
 import IconButton from "@mui/material/IconButton";
 import Button from "@mui/material/Button";
+import Snackbar from "@mui/material/Snackbar";
+import Alert from "@mui/material/Alert";
 import CloseIcon from "@mui/icons-material/Close";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -11,45 +13,151 @@ import PrintIcon from "@mui/icons-material/Print";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import CircularProgress from "@mui/material/CircularProgress";
 import Skeleton from "@mui/material/Skeleton";
-import AttachmentViewerDialog from "../qa-checklist/AttachmentViewerDialog";
-import ViewSignatureDialog from "../qa-checklist/ViewSignatureDialog";
-import "../qa-checklist/QAReportDialog.scss";
+import SignatureDialog from "./SignatureDialog";
+import AttachmentViewerDialog from "./AttachmentviewerDialog";
+import ViewSignatureDialog from "./ViewSignatureDialog";
+import "./QAReportDialog.scss";
+import { useAddSignatureMutation } from "../../features/api/qa-checklist/qaChecklistApi";
+import { useViewSignatureImageQuery } from "../../features/api/survey-approval/surveyApprovalApi";
 
 const BASE_URL = (import.meta.env.VITE_AURORA_ENDPOINT || "").replace(
-  /\/api\/?$/,
+  /\/?$/,
   "",
 );
+
+const getToken = () =>
+  localStorage.getItem("token") ||
+  localStorage.getItem("access_token") ||
+  sessionStorage.getItem("token") ||
+  sessionStorage.getItem("access_token") ||
+  null;
 
 const isRefusedPath = (path) =>
   path === "true" ||
   path === true ||
   (typeof path === "string" && path.toLowerCase() === "refused to sign");
 
-const buildSignatureUrl = (attachmentPath) => {
-  if (!attachmentPath) return null;
-  if (isRefusedPath(attachmentPath)) return null;
-  return `${BASE_URL}/storage/${attachmentPath}`;
+const AttachmentThumbnail = ({ att, onClick }) => {
+  const [blobUrl, setBlobUrl] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isError, setIsError] = useState(false);
+
+  const filename = att?.url ? att.url.split("/").pop() : null;
+  const apiUrl = filename
+    ? `${BASE_URL}/attachments/view?filename=${encodeURIComponent(filename)}`
+    : null;
+
+  const isImage = filename?.match(/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i);
+
+  useEffect(() => {
+    if (!apiUrl) {
+      setIsLoading(false);
+      return;
+    }
+
+    let objectUrl = null;
+
+    const fetchThumb = async () => {
+      setIsLoading(true);
+      setIsError(false);
+      try {
+        const token = getToken();
+        const headers = {};
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        const response = await fetch(apiUrl, { headers });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const blob = await response.blob();
+        objectUrl = URL.createObjectURL(blob);
+        setBlobUrl(objectUrl);
+      } catch {
+        setIsError(true);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchThumb();
+
+    return () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [apiUrl]);
+
+  return (
+    <div
+      className="qar__thumb"
+      onClick={() => onClick(att)}
+      title={att?.name ?? filename ?? "Attachment"}>
+      {isLoading ? (
+        <div className="qar__thumb-loading">
+          <CircularProgress size={18} sx={{ color: "#e87722" }} />
+        </div>
+      ) : isError || !blobUrl ? (
+        <div className="qar__thumb-error">
+          <span className="qar__thumb-filename">
+            {att?.name ?? filename ?? "File"}
+          </span>
+        </div>
+      ) : isImage ? (
+        <img
+          src={blobUrl}
+          alt={att?.name ?? filename}
+          className="qar__thumb-img"
+        />
+      ) : (
+        <div className="qar__thumb-file">
+          <span className="qar__thumb-filename">
+            {att?.name ?? filename ?? "File"}
+          </span>
+        </div>
+      )}
+    </div>
+  );
 };
 
-const QAMonitoringReportDialog = ({ open, onClose, entry, storeName }) => {
+const QAReportDialog = ({
+  open,
+  onClose,
+  entry,
+  storeName,
+  onSignatureComplete,
+  readOnly = false,
+}) => {
   const [downloadType, setDownloadType] = useState("PDF");
   const [isDownloading, setIsDownloading] = useState(false);
+  const [signatureDialogOpen, setSignatureDialogOpen] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
-  const [viewerAttachment, setViewerAttachment] = useState(null);
+  const [viewerIndex, setViewerIndex] = useState(0);
   const [viewSignatureOpen, setViewSignatureOpen] = useState(false);
   const [isRefused, setIsRefused] = useState(false);
+  const [isRefusing, setIsRefusing] = useState(false);
   const [isDialogLoading, setIsDialogLoading] = useState(false);
+  const [snackOpen, setSnackOpen] = useState(false);
+
+  const [addSignature] = useAddSignatureMutation();
 
   const printableRef = useRef(null);
   const currentEntryId = entry?.id;
 
+  const existingPath = entry?.attachment_path ?? null;
+
+  const {
+    data: signatureUrl = null,
+    isFetching: isSignatureFetching,
+    isError: isSignatureError,
+    refetch: refetchSignature,
+  } = useViewSignatureImageQuery(currentEntryId, {
+    skip: !currentEntryId || !open || isRefused,
+    refetchOnMountOrArgChange: true,
+  });
+
   useEffect(() => {
     if (open && currentEntryId) {
-      const existingPath = entry?.attachment_path ?? null;
       setIsRefused(isRefusedPath(existingPath));
       setIsDownloading(false);
+      setSnackOpen(false);
+      setViewSignatureOpen(false);
       setIsDialogLoading(true);
-
       const timer = setTimeout(() => setIsDialogLoading(false), 3000);
       return () => clearTimeout(timer);
     }
@@ -64,15 +172,11 @@ const QAMonitoringReportDialog = ({ open, onClose, entry, storeName }) => {
   const startTime = entry?.start_time;
   const endTime = entry?.end_time;
 
-  const activeAttachmentPath = entry?.attachment_path ?? null;
-
-  const signatureUrl = isRefused
-    ? null
-    : buildSignatureUrl(activeAttachmentPath);
   const isSigned = !isRefused && !!signatureUrl;
   const canExport = isSigned || isRefused;
   const hasData = !!reportData;
   const isLoadingData = !currentEntryId || !hasData;
+  const isSignatureLocked = isSigned || isRefused;
 
   const formatTime = (timeStr) => {
     if (!timeStr) return "—";
@@ -124,15 +228,18 @@ const QAMonitoringReportDialog = ({ open, onClose, entry, storeName }) => {
       })),
   );
 
+  // response.attachment comes as an array of files (older records may have a single object)
   const attachments = (snapshot?.sections ?? []).flatMap((sec) =>
-    (sec.questions ?? [])
-      .filter((q) => q.response?.attachment?.file_url)
-      .map((q) => ({
-        name:
-          q.response.attachment.original_name ??
-          q.response.attachment.file_name,
-        url: q.response.attachment.file_url,
-      })),
+    (sec.questions ?? []).flatMap((q) => {
+      const raw = q.response?.attachment;
+      const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+      return list
+        .filter((a) => a?.file_url)
+        .map((a) => ({
+          name: a.original_name ?? a.file_name,
+          url: a.file_url,
+        }));
+    }),
   );
 
   const staffNames =
@@ -151,12 +258,36 @@ const QAMonitoringReportDialog = ({ open, onClose, entry, storeName }) => {
   const totalMax =
     gradeSummary?.max_score != null ? gradeSummary.max_score : null;
 
-  const handleViewAttachment = (att) => {
-    setViewerAttachment(att);
+  const handleViewAttachment = (index) => {
+    setViewerIndex(index);
     setViewerOpen(true);
   };
 
-  const buildPrintHTML = (sigUrl = null) => {
+  const handleSignatureSaved = () => {
+    setSignatureDialogOpen(false);
+    refetchSignature();
+    setSnackOpen(true);
+    onSignatureComplete?.();
+  };
+
+  const handleRefuseToSign = async () => {
+    if (!currentEntryId || isRefused || isSigned) return;
+    setIsRefusing(true);
+    try {
+      const formData = new FormData();
+      formData.append("_method", "PATCH");
+      formData.append("signature", "true");
+      await addSignature({ entryId: currentEntryId, formData }).unwrap();
+      setIsRefused(true);
+      onSignatureComplete?.();
+    } catch (err) {
+      console.error("Refuse to sign failed:", err);
+    } finally {
+      setIsRefusing(false);
+    }
+  };
+
+  const buildPrintHTML = (sigDataUrl = null) => {
     const sectionsHTML = (snapshot?.sections ?? [])
       .map((sec) => {
         const ep = sec.grade?.earned_points ?? 0;
@@ -189,8 +320,8 @@ const QAMonitoringReportDialog = ({ open, onClose, entry, storeName }) => {
               return `<p class="section-label">• ${sec.title}</p>${items}`;
             })
             .join("");
-    const sigImgHTML = sigUrl
-      ? `<img src="${sigUrl}" alt="signature" style="max-height:48px;max-width:160px;display:block;margin:0 auto 4px;" crossorigin="anonymous" />`
+    const sigImgHTML = sigDataUrl
+      ? `<img src="${sigDataUrl}" alt="signature" style="max-height:48px;max-width:160px;display:block;margin:0 auto 4px;" />`
       : isRefused
         ? `<p style="font-size:11px;color:#e05252;font-style:italic;margin-bottom:4px;">Refused to sign</p>`
         : `<div style="height:48px;"></div>`;
@@ -318,7 +449,8 @@ const QAMonitoringReportDialog = ({ open, onClose, entry, storeName }) => {
     };
   };
 
-  const isActuallyDisabled = !hasData || !canExport || isDialogLoading;
+  const isActuallyDisabled =
+    !hasData || !canExport || isDialogLoading || isSignatureFetching;
 
   const renderSkeleton = () => (
     <div className="qar__skeleton">
@@ -352,7 +484,6 @@ const QAMonitoringReportDialog = ({ open, onClose, entry, storeName }) => {
           sx={{ mx: "auto", display: "block" }}
         />
       </div>
-
       <div className="qar__skeleton-main">
         <Skeleton
           variant="rectangular"
@@ -420,210 +551,238 @@ const QAMonitoringReportDialog = ({ open, onClose, entry, storeName }) => {
               </p>
             </div>
           ) : (
-            <div className="qar__printable" ref={printableRef}>
-              <div className="qar__body">
-                <div className="qar__sidebar">
-                  <div className="qar__sidebar-card">
-                    <p className="qar__sidebar-heading">Details</p>
-                    <div className="qar__sidebar-details">
-                      <p>
-                        <span className="qar__detail-label">Date:</span>{" "}
-                        <span className="qar__detail-value">
-                          {inspectionDate}
-                        </span>
+            <>
+              <div className="qar__printable" ref={printableRef}>
+                <div className="qar__body">
+                  <div className="qar__sidebar">
+                    <div className="qar__sidebar-card">
+                      <p className="qar__sidebar-heading">Details</p>
+                      <div className="qar__sidebar-details">
+                        <p>
+                          <span className="qar__detail-label">Date:</span>{" "}
+                          <span className="qar__detail-value">
+                            {inspectionDate}
+                          </span>
+                        </p>
+                        <p>
+                          <span className="qar__detail-label">Time in:</span>{" "}
+                          <span className="qar__detail-value">
+                            {formatTime(startTime)}
+                          </span>
+                        </p>
+                        <p>
+                          <span className="qar__detail-label">Time out:</span>{" "}
+                          <span className="qar__detail-value">
+                            {formatTime(endTime)}
+                          </span>
+                        </p>
+                        <p>
+                          <span className="qar__detail-label">
+                            Time Summary:
+                          </span>{" "}
+                          <span className="qar__detail-value">
+                            {getTimeDiff()}
+                          </span>
+                        </p>
+                        <p>
+                          <span className="qar__detail-label">Area:</span>{" "}
+                          <span className="qar__detail-value">
+                            {meta?.area?.name ?? "—"}
+                          </span>
+                        </p>
+                        <p>
+                          <span className="qar__detail-label">
+                            Staff on duty:
+                          </span>{" "}
+                          <span className="qar__detail-value">
+                            {staffNames}
+                          </span>
+                        </p>
+                        <p>
+                          <span className="qar__detail-label">QA Name:</span>{" "}
+                          <span className="qar__detail-value">{qaName}</span>
+                        </p>
+                      </div>
+                      <p
+                        className="qar__sidebar-heading qar__sidebar-heading--signed"
+                        style={{ marginTop: 14 }}>
+                        Signed by
                       </p>
-                      <p>
-                        <span className="qar__detail-label">Time in:</span>{" "}
-                        <span className="qar__detail-value">
-                          {formatTime(startTime)}
-                        </span>
-                      </p>
-                      <p>
-                        <span className="qar__detail-label">Time out:</span>{" "}
-                        <span className="qar__detail-value">
-                          {formatTime(endTime)}
-                        </span>
-                      </p>
-                      <p>
-                        <span className="qar__detail-label">Time Summary:</span>{" "}
-                        <span className="qar__detail-value">
-                          {getTimeDiff()}
-                        </span>
-                      </p>
-                      <p>
-                        <span className="qar__detail-label">Area:</span>{" "}
-                        <span className="qar__detail-value">
-                          {meta?.area?.name ?? "—"}
-                        </span>
-                      </p>
-                      <p>
-                        <span className="qar__detail-label">
-                          Staff on duty:
-                        </span>{" "}
-                        <span className="qar__detail-value">{staffNames}</span>
-                      </p>
-                      <p>
-                        <span className="qar__detail-label">QA Name:</span>{" "}
-                        <span className="qar__detail-value">{qaName}</span>
+                      <div className="qar__signed-area">
+                        {isRefused ? (
+                          <p className="qar__refused-label">Refused to sign</p>
+                        ) : isSignatureFetching ? (
+                          <div className="qar__signature-placeholder">
+                            <CircularProgress
+                              size={18}
+                              sx={{ color: "#e87722" }}
+                            />
+                          </div>
+                        ) : signatureUrl ? (
+                          <img
+                            src={signatureUrl}
+                            alt="signature"
+                            className="qar__signature-img"
+                          />
+                        ) : (
+                          <div className="qar__signature-placeholder" />
+                        )}
+                        <div className="qar__signer-row">
+                          <p className="qar__signer-name">
+                            {meta?.store_duties?.[0]?.full_name ??
+                              storeName ??
+                              "—"}
+                          </p>
+                          {isSigned && (
+                            <button
+                              className="qar__sig-eye-btn"
+                              onClick={() => setViewSignatureOpen(true)}
+                              title="View Signature">
+                              <VisibilityIcon sx={{ fontSize: 16 }} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="qar__main">
+                    <div className="qar__section-box">
+                      <span className="qar__box-label">Remarks</span>
+                      {remarks.length === 0 ? (
+                        <p className="qar__empty">No remarks.</p>
+                      ) : (
+                        <div className="qar__findings">
+                          {(snapshot?.sections ?? []).map((sec, sIdx) => {
+                            const secRemarks = remarks.filter(
+                              (f) => f.section === sec.title,
+                            );
+                            if (secRemarks.length === 0) return null;
+                            return (
+                              <div key={sIdx} className="qar__finding-group">
+                                <p className="qar__finding-section">
+                                  • {sec.title}
+                                </p>
+                                {secRemarks.map((f, fIdx) => (
+                                  <p key={fIdx} className="qar__finding-item">
+                                    {f.remarks}
+                                    {f.deduction != null && f.deduction < 0 && (
+                                      <span className="qar__deduction">
+                                        {" "}
+                                        ({f.deduction.toFixed(2)})
+                                      </span>
+                                    )}
+                                  </p>
+                                ))}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="qar__section-box">
+                      <span className="qar__box-label">Good points</span>
+                      <p className="qar__box-text">
+                        {meta?.good_points || (
+                          <span className="qar__empty">
+                            No good points noted.
+                          </span>
+                        )}
                       </p>
                     </div>
-                    <p
-                      className="qar__sidebar-heading qar__sidebar-heading--signed"
-                      style={{ marginTop: 14 }}>
-                      Signed by
-                    </p>
-                    <div className="qar__signed-area">
-                      {isRefused ? (
-                        <p className="qar__refused-label">Refused to sign</p>
-                      ) : signatureUrl ? (
-                        <img
-                          src={signatureUrl}
-                          alt="signature"
-                          className="qar__signature-img"
-                        />
-                      ) : (
-                        <div className="qar__signature-placeholder" />
-                      )}
-                      <div className="qar__signer-row">
-                        <p className="qar__signer-name">
-                          {meta?.store_duties?.[0]?.full_name ??
-                            storeName ??
-                            "—"}
-                        </p>
-                        {isSigned && (
-                          <button
-                            className="qar__sig-eye-btn"
-                            onClick={() => setViewSignatureOpen(true)}
-                            title="View Signature">
-                            <VisibilityIcon sx={{ fontSize: 16 }} />
-                          </button>
+
+                    <div className="qar__section-box">
+                      <span className="qar__box-label">Additional notes</span>
+                      <p className="qar__box-text">
+                        {meta?.notes || (
+                          <span className="qar__empty">No notes.</span>
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="qar__row-boxes">
+                      <div className="qar__section-box">
+                        <span className="qar__box-label">Score Summary</span>
+                        <div className="qar__scores">
+                          {(snapshot?.sections ?? []).map((sec, sIdx) => {
+                            const ep = sec.grade?.earned_points ?? 0;
+                            const mp = sec.grade?.max_points ?? 0;
+                            const pct =
+                              sec.grade?.percentage != null
+                                ? parseFloat(sec.grade.percentage).toFixed(2)
+                                : "0.00";
+                            return (
+                              <div key={sIdx} className="qar__score-row">
+                                <span className="qar__score-label">
+                                  {sec.title}
+                                </span>
+                                <span className="qar__score-value">
+                                  {ep} / {mp} ({pct}%)
+                                </span>
+                              </div>
+                            );
+                          })}
+                          <div className="qar__score-divider" />
+                          <div className="qar__score-total">
+                            <span>
+                              Total
+                              {totalEarned != null && totalMax != null
+                                ? ` — ${totalEarned} / ${totalMax}`
+                                : ""}
+                            </span>
+                            <span>{totalGrade}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="qar__section-box">
+                        <span className="qar__box-label">Attachment</span>
+                        {attachments.length === 0 ? (
+                          <div className="qar__no-attachment">
+                            <span>No Photo Attachments</span>
+                          </div>
+                        ) : (
+                          <div className="qar__thumb-grid">
+                            {attachments.map((att, i) => (
+                              <AttachmentThumbnail
+                                key={i}
+                                att={att}
+                                onClick={() => handleViewAttachment(i)}
+                              />
+                            ))}
+                          </div>
                         )}
                       </div>
                     </div>
                   </div>
                 </div>
-
-                <div className="qar__main">
-                  <div className="qar__section-box">
-                    <span className="qar__box-label">Remarks</span>
-                    {remarks.length === 0 ? (
-                      <p className="qar__empty">No remarks.</p>
-                    ) : (
-                      <div className="qar__findings">
-                        {(snapshot?.sections ?? []).map((sec, sIdx) => {
-                          const secRemarks = remarks.filter(
-                            (f) => f.section === sec.title,
-                          );
-                          if (secRemarks.length === 0) return null;
-                          return (
-                            <div key={sIdx} className="qar__finding-group">
-                              <p className="qar__finding-section">
-                                • {sec.title}
-                              </p>
-                              {secRemarks.map((f, fIdx) => (
-                                <p key={fIdx} className="qar__finding-item">
-                                  {f.remarks}
-                                  {f.deduction != null && f.deduction < 0 && (
-                                    <span className="qar__deduction">
-                                      {" "}
-                                      ({f.deduction.toFixed(2)})
-                                    </span>
-                                  )}
-                                </p>
-                              ))}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="qar__section-box">
-                    <span className="qar__box-label">Good points</span>
-                    <p className="qar__box-text">
-                      {meta?.good_points || (
-                        <span className="qar__empty">
-                          No good points noted.
-                        </span>
-                      )}
-                    </p>
-                  </div>
-
-                  <div className="qar__section-box">
-                    <span className="qar__box-label">Additional notes</span>
-                    <p className="qar__box-text">
-                      {meta?.notes || (
-                        <span className="qar__empty">No notes.</span>
-                      )}
-                    </p>
-                  </div>
-
-                  <div className="qar__row-boxes">
-                    <div className="qar__section-box">
-                      <span className="qar__box-label">Score Summary</span>
-                      <div className="qar__scores">
-                        {(snapshot?.sections ?? []).map((sec, sIdx) => {
-                          const ep = sec.grade?.earned_points ?? 0;
-                          const mp = sec.grade?.max_points ?? 0;
-                          const pct =
-                            sec.grade?.percentage != null
-                              ? parseFloat(sec.grade.percentage).toFixed(2)
-                              : "0.00";
-                          return (
-                            <div key={sIdx} className="qar__score-row">
-                              <span className="qar__score-label">
-                                {sec.title}
-                              </span>
-                              <span className="qar__score-value">
-                                {ep} / {mp} ({pct}%)
-                              </span>
-                            </div>
-                          );
-                        })}
-                        <div className="qar__score-divider" />
-                        <div className="qar__score-total">
-                          <span>
-                            Total
-                            {totalEarned != null && totalMax != null
-                              ? ` — ${totalEarned} / ${totalMax}`
-                              : ""}
-                          </span>
-                          <span>{totalGrade}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="qar__section-box">
-                      <span className="qar__box-label">Attachment</span>
-                      {attachments.length === 0 ? (
-                        <div className="qar__no-attachment">
-                          <span>No Photo Attachments</span>
-                        </div>
-                      ) : (
-                        <div className="qar__attachments-list">
-                          {attachments.map((att, i) => (
-                            <div key={i} className="qar__attachment-item">
-                              <p className="qar__attachment-label">
-                                File name:
-                              </p>
-                              <span className="qar__attachment-link">
-                                {att.name}
-                              </span>
-                              <button
-                                className="qar__attachment-view-btn"
-                                onClick={() => handleViewAttachment(att)}>
-                                <VisibilityIcon sx={{ fontSize: 14 }} />
-                                <span>View</span>
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
               </div>
-            </div>
+
+              {!readOnly && (
+                <div className="qar__signature-actions">
+                  {!isSignatureLocked && !isSignatureFetching && (
+                    <button
+                      className="qar__sig-btn qar__sig-btn--add"
+                      onClick={() => setSignatureDialogOpen(true)}>
+                      Add Signature
+                    </button>
+                  )}
+                  {!isSignatureLocked && !isSignatureFetching && (
+                    <button
+                      className="qar__sig-btn qar__sig-btn--refuse"
+                      onClick={handleRefuseToSign}
+                      disabled={isRefusing}>
+                      {isRefusing ? (
+                        <CircularProgress size={12} sx={{ color: "#e87722" }} />
+                      ) : (
+                        "Refuse to sign"
+                      )}
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </DialogContent>
 
@@ -673,19 +832,45 @@ const QAMonitoringReportDialog = ({ open, onClose, entry, storeName }) => {
         </DialogActions>
       </Dialog>
 
+      {!readOnly && (
+        <SignatureDialog
+          open={signatureDialogOpen}
+          onClose={() => setSignatureDialogOpen(false)}
+          entryId={currentEntryId}
+          signerName={meta?.store_duties?.[0]?.full_name ?? storeName ?? ""}
+          onSignatureSaved={handleSignatureSaved}
+        />
+      )}
       <AttachmentViewerDialog
         open={viewerOpen}
         onClose={() => setViewerOpen(false)}
-        attachment={viewerAttachment}
+        attachments={attachments}
+        currentIndex={viewerIndex}
+        onNavigate={setViewerIndex}
       />
       <ViewSignatureDialog
         open={viewSignatureOpen}
         onClose={() => setViewSignatureOpen(false)}
         signatureUrl={signatureUrl}
+        isLoading={isSignatureFetching}
+        isError={isSignatureError}
         signerName={meta?.store_duties?.[0]?.full_name ?? storeName ?? "—"}
       />
+      <Snackbar
+        open={snackOpen}
+        autoHideDuration={3000}
+        onClose={() => setSnackOpen(false)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}>
+        <Alert
+          onClose={() => setSnackOpen(false)}
+          severity="success"
+          variant="filled"
+          sx={{ width: "100%" }}>
+          Signature added successfully!
+        </Alert>
+      </Snackbar>
     </>
   );
 };
 
-export default QAMonitoringReportDialog;
+export default QAReportDialog;

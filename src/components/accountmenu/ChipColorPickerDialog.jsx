@@ -1,10 +1,11 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
 import IconButton from "@mui/material/IconButton";
 import CloseIcon from "@mui/icons-material/Close";
 import StyleIcon from "@mui/icons-material/Style";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
+import ColorPicker from "./ColorPicker";
 import "./ChipColorPickerDialog.scss";
 
 // ─── Chip definitions ─────────────────────────────────────────────────────────
@@ -37,10 +38,10 @@ export const CHIP_VARS = [
     defaultName: "Pending",
     cssVar: "--chip-pending-bg",
     cssVarText: "--chip-pending-text",
-    defaultLight: "#fff8e1",
-    defaultDark: "#3a2e00",
-    defaultTextLight: "#f57f17",
-    defaultTextDark: "#ffca28",
+    defaultLight: "#fff4c2",
+    defaultDark: "#45402a",
+    defaultTextLight: "#8a6a00",
+    defaultTextDark: "#ffd54f",
   },
   {
     id: "chip-approved",
@@ -59,10 +60,10 @@ export const CHIP_VARS = [
     defaultName: "Rejected",
     cssVar: "--chip-rejected-bg",
     cssVarText: "--chip-rejected-text",
-    defaultLight: "#ffebee",
-    defaultDark: "#3a0d0d",
-    defaultTextLight: "#c62828",
-    defaultTextDark: "#ef9a9a",
+    defaultLight: "#fcebeb",
+    defaultDark: "#443748",
+    defaultTextLight: "#a32d2d",
+    defaultTextDark: "#f09595",
   },
   {
     id: "chip-draft",
@@ -103,10 +104,10 @@ export const CHIP_VARS = [
     defaultName: "Completed",
     cssVar: "--chip-completed-bg",
     cssVarText: "--chip-completed-text",
-    defaultLight: "#e8f5e9",
-    defaultDark: "#0a2e12",
-    defaultTextLight: "#1b5e20",
-    defaultTextDark: "#81c784",
+    defaultLight: "#eaf3de",
+    defaultDark: "#313c38",
+    defaultTextLight: "#3b6d11",
+    defaultTextDark: "#97c459",
   },
   {
     id: "chip-warning",
@@ -236,215 +237,6 @@ export const CHIP_SX = {
 };
 
 // ─── Color Picker ─────────────────────────────────────────────────────────────
-function hsvToRgb(h, s, v) {
-  const i = Math.floor(h / 60);
-  const f = h / 60 - i;
-  const p = v * (1 - s);
-  const q = v * (1 - f * s);
-  const t = v * (1 - (1 - f) * s);
-  const m = [
-    [v, t, p],
-    [q, v, p],
-    [p, v, t],
-    [p, q, v],
-    [t, p, v],
-    [v, p, q],
-  ][i % 6];
-  return m.map((x) => Math.round(x * 255));
-}
-
-function rgbToHsv(r, g, b) {
-  r /= 255;
-  g /= 255;
-  b /= 255;
-  const max = Math.max(r, g, b),
-    min = Math.min(r, g, b),
-    d = max - min;
-  let h = 0;
-  const s = max === 0 ? 0 : d / max;
-  const v = max;
-  if (max !== min) {
-    switch (max) {
-      case r:
-        h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-        break;
-      case g:
-        h = ((b - r) / d + 2) * 60;
-        break;
-      case b:
-        h = ((r - g) / d + 4) * 60;
-        break;
-    }
-  }
-  return [h, s, v];
-}
-
-function hexToRgb(hex) {
-  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return m
-    ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)]
-    : null;
-}
-
-function rgbToHex(r, g, b) {
-  return "#" + [r, g, b].map((x) => x.toString(16).padStart(2, "0")).join("");
-}
-
-const ColorPicker = ({ color, position, onChange, onClose }) => {
-  const canvasRef = useRef(null);
-  const popupRef = useRef(null);
-  const dragging = useRef(false);
-
-  const [hsv, setHsv] = useState(() => {
-    const rgb = hexToRgb(color);
-    return rgb ? rgbToHsv(...rgb) : [0, 1, 1];
-  });
-  const [hexVal, setHexVal] = useState(color);
-
-  const getHex = (h, s, v) => {
-    const [r, g, b] = hsvToRgb(h, s, v);
-    return rgbToHex(r, g, b);
-  };
-
-  const drawCanvas = useCallback((h) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    const w = canvas.width,
-      ht = canvas.height;
-    const wGrad = ctx.createLinearGradient(0, 0, w, 0);
-    wGrad.addColorStop(0, "#fff");
-    wGrad.addColorStop(1, `hsl(${h},100%,50%)`);
-    ctx.fillStyle = wGrad;
-    ctx.fillRect(0, 0, w, ht);
-    const bGrad = ctx.createLinearGradient(0, 0, 0, ht);
-    bGrad.addColorStop(0, "rgba(0,0,0,0)");
-    bGrad.addColorStop(1, "#000");
-    ctx.fillStyle = bGrad;
-    ctx.fillRect(0, 0, w, ht);
-  }, []);
-
-  useEffect(() => {
-    drawCanvas(hsv[0]);
-  }, [hsv[0], drawCanvas]);
-
-  useEffect(() => {
-    const handle = (e) => {
-      if (popupRef.current && !popupRef.current.contains(e.target)) onClose();
-    };
-    setTimeout(() => document.addEventListener("mousedown", handle), 0);
-    return () => document.removeEventListener("mousedown", handle);
-  }, [onClose]);
-
-  const handleCanvasMove = useCallback((clientX, clientY) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = Math.max(0, Math.min(clientX - rect.left, rect.width));
-    const y = Math.max(0, Math.min(clientY - rect.top, rect.height));
-    setHsv((prev) => {
-      const next = [prev[0], x / rect.width, 1 - y / rect.height];
-      const hex = getHex(...next);
-      setHexVal(hex);
-      onChange(hex);
-      return next;
-    });
-  }, []); // eslint-disable-line
-
-  const vpW = window.innerWidth,
-    vpH = window.innerHeight;
-  let left = position.left,
-    top = position.top;
-  if (left + 228 > vpW - 8) left = vpW - 236;
-  if (top + 270 > vpH - 8) top = position.top - 276;
-  if (left < 8) left = 8;
-
-  const cursorX = hsv[1] * 196;
-  const cursorY = (1 - hsv[2]) * 140;
-  const previewHex = getHex(...hsv);
-
-  return (
-    <div
-      ref={popupRef}
-      className="ccp-popup"
-      style={{ position: "fixed", left, top, zIndex: 9999 }}
-      onMouseDown={(e) => e.stopPropagation()}>
-      <div className="ccp-sb-wrap">
-        <canvas
-          ref={canvasRef}
-          width={196}
-          height={140}
-          className="ccp-canvas"
-          onMouseDown={(e) => {
-            dragging.current = true;
-            handleCanvasMove(e.clientX, e.clientY);
-          }}
-          onMouseMove={(e) => {
-            if (dragging.current) handleCanvasMove(e.clientX, e.clientY);
-          }}
-          onMouseUp={() => {
-            dragging.current = false;
-          }}
-          onMouseLeave={() => {
-            dragging.current = false;
-          }}
-          onTouchStart={(e) =>
-            handleCanvasMove(e.touches[0].clientX, e.touches[0].clientY)
-          }
-          onTouchMove={(e) =>
-            handleCanvasMove(e.touches[0].clientX, e.touches[0].clientY)
-          }
-        />
-        <div className="ccp-cursor" style={{ left: cursorX, top: cursorY }} />
-      </div>
-
-      <input
-        type="range"
-        className="ccp-hue"
-        min={0}
-        max={360}
-        step={1}
-        value={Math.round(hsv[0])}
-        onChange={(e) => {
-          const newH = parseFloat(e.target.value);
-          drawCanvas(newH);
-          setHsv((prev) => {
-            const next = [newH, prev[1], prev[2]];
-            const hex = getHex(...next);
-            setHexVal(hex);
-            onChange(hex);
-            return next;
-          });
-        }}
-      />
-
-      <div className="ccp-hex-row">
-        <div className="ccp-hex-preview" style={{ background: previewHex }} />
-        <input
-          className="ccp-hex-input"
-          value={hexVal}
-          maxLength={7}
-          onChange={(e) => {
-            setHexVal(e.target.value);
-            if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) {
-              const rgb = hexToRgb(e.target.value);
-              if (rgb) {
-                const newHsv = rgbToHsv(...rgb);
-                setHsv(newHsv);
-                drawCanvas(newHsv[0]);
-                onChange(e.target.value);
-              }
-            }
-          }}
-        />
-        <button className="ccp-done-btn" onClick={onClose}>
-          Done
-        </button>
-      </div>
-    </div>
-  );
-};
-
 // ─── Main Dialog ──────────────────────────────────────────────────────────────
 const ChipColorPickerDialog = ({ open, onClose }) => {
   const buildState = () => {
@@ -466,7 +258,7 @@ const ChipColorPickerDialog = ({ open, onClose }) => {
 
   useEffect(() => {
     if (open) setChips(buildState());
-  }, [open]); // eslint-disable-line
+  }, [open]);
 
   // ─── FIX: Re-apply stored CSS vars whenever the dialog opens.
   // Covers the edge case where theme changes (light ↔ dark) happened while

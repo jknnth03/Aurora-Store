@@ -37,7 +37,7 @@ const ExportDialog = ({
   onExport,
   areaOptions = [],
   isExporting = false,
-  title = "Export QA Checklist Report",
+  title = "Export QA Dashboard Report",
 }) => {
   const [areaId, setAreaId] = useState("");
   const [month, setMonth] = useState("");

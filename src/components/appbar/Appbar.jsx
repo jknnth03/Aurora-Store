@@ -4,7 +4,7 @@ import Tooltip from "@mui/material/Tooltip";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import MenuIcon from "@mui/icons-material/Menu";
 import KeyboardDoubleArrowLeftIcon from "@mui/icons-material/KeyboardDoubleArrowLeft";
-import Breadcrumbs from "../breadcrumbs/Breadcrumbs.jsx";
+import Breadcrumbs from "../breadcrumbs/BreadCrumbs.jsx";
 import "./Appbar.scss";
 
 const Appbar = ({

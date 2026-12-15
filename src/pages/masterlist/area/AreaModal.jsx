@@ -2,11 +2,7 @@ import { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import Dialog from "@mui/material/Dialog";
-import DialogContent from "@mui/material/DialogContent";
-import IconButton from "@mui/material/IconButton";
 import Autocomplete from "@mui/material/Autocomplete";
-import CloseIcon from "@mui/icons-material/Close";
 import MapIcon from "@mui/icons-material/Map";
 import EditIcon from "@mui/icons-material/Edit";
 import RemoveRedEyeIcon from "@mui/icons-material/RemoveRedEye";
@@ -22,7 +18,7 @@ import {
 } from "../../../features/api/masterlist/areaApi";
 import { useGetUsersQuery } from "../../../features/api/usermanagement/userApi";
 import { useGetRegionsQuery } from "../../../features/api/masterlist/regionApi";
-import "./AreaModal.scss";
+import AppModal from "../../../reusable-components/app-modal/AppModal";
 
 const schema = yup.object({
   name: yup.string().required("Area name is required").trim(),
@@ -39,20 +35,20 @@ const schema = yup.object({
 });
 
 const SkeletonLoader = () => (
-  <div className="am__skeleton-wrap">
+  <div className="app-modal__skeleton-wrap">
     {[60, 75, 50].map((w, i) => (
       <span key={i} className="ut__skeleton" style={{ width: `${w}%` }} />
     ))}
-    <div className="am__skeleton-footer">
+    <div className="app-modal__skeleton-footer">
       <span className="ut__skeleton" style={{ width: "28%" }} />
     </div>
   </div>
 );
 
 const ViewField = ({ label, value }) => (
-  <div className="am__field">
-    <div className="am__input-wrap am__input-wrap--disabled">
-      <label className="am__label">{label}</label>
+  <div className="app-modal__field">
+    <div className="app-modal__input-wrap app-modal__input-wrap--disabled">
+      <label className="app-modal__label">{label}</label>
       <input type="text" value={value ?? "—"} disabled readOnly />
     </div>
   </div>
@@ -152,9 +148,9 @@ const AreaModal = ({ open, onClose, selectedId = null }) => {
   };
 
   const headerIcon = {
-    add: <MapIcon className="am__header-icon" />,
-    view: <RemoveRedEyeIcon className="am__header-icon" />,
-    edit: <EditIcon className="am__header-icon" />,
+    add: <MapIcon className="app-modal__header-icon" />,
+    view: <RemoveRedEyeIcon className="app-modal__header-icon" />,
+    edit: <EditIcon className="app-modal__header-icon" />,
   };
   const headerTitle = {
     add: "Add Area",
@@ -164,224 +160,207 @@ const AreaModal = ({ open, onClose, selectedId = null }) => {
   const isView = mode === "view";
 
   return (
-    <Dialog
+    <AppModal
       open={open}
-      onClose={(e, reason) => {
-        if (reason === "backdropClick") return;
-        onClose();
-      }}
-      disableEscapeKeyDown
-      maxWidth="xs"
-      fullWidth
-      PaperProps={{ className: "am__paper" }}>
-      <div className="am__header">
-        <div className="am__header-title">
-          {headerIcon[mode]}
-          <span>{headerTitle[mode]}</span>
-        </div>
-        <IconButton className="am__close" onClick={onClose} size="small">
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </div>
+      onClose={onClose}
+      icon={headerIcon[mode]}
+      title={headerTitle[mode]}>
+      {areaLoading ? (
+        <SkeletonLoader />
+      ) : isView ? (
+        <>
+          <div className="app-modal__group">
+            <p className="app-modal__group-label">Area Details</p>
+            <div className="app-modal__stack">
+              <ViewField label="Area Name" value={rowData?.name} />
+              <ViewField label="Region" value={rowData?.region?.name} />
+              <ViewField
+                label="Area Head"
+                value={rowData?.area_head?.full_name}
+              />
+            </div>
+          </div>
 
-      <DialogContent className="am__content">
-        {areaLoading ? (
-          <SkeletonLoader />
-        ) : isView ? (
-          <>
-            <div className="am__group">
-              <p className="am__group-label">Area Details</p>
-              <div className="am__stack">
-                <ViewField label="Area Name" value={rowData?.name} />
-                <ViewField label="Region" value={rowData?.region?.name} />
-                <ViewField
-                  label="Area Head"
-                  value={rowData?.area_head?.full_name}
+          <div className="app-modal__footer">
+            <UniversalButton
+              label="Edit"
+              icon={<EditIcon />}
+              onClick={() => setMode("edit")}
+              modalVariant={true}
+            />
+          </div>
+        </>
+      ) : (
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <div className="app-modal__group">
+            <p className="app-modal__group-label">Area Details</p>
+            <div className="app-modal__stack">
+              <div className="app-modal__field">
+                <Controller
+                  name="name"
+                  control={control}
+                  render={({ field }) => (
+                    <div
+                      className={`app-modal__input-wrap${errors.name ? " app-modal__input-wrap--error" : ""}`}>
+                      <label className="app-modal__label">
+                        Area Name <span className="app-modal__required">*</span>
+                      </label>
+                      <input type="text" {...field} autoComplete="off" />
+                    </div>
+                  )}
                 />
+                {errors.name && (
+                  <p className="app-modal__error">
+                    <ReportProblemIcon />
+                    {errors.name?.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="app-modal__field">
+                <Controller
+                  name="region_id"
+                  control={control}
+                  render={({ field }) => {
+                    const mergedRegionOptions = [
+                      ...(rowData?.region
+                        ? regionOptions.some(
+                            (o) => o.id === rowData.region.id,
+                          )
+                          ? []
+                          : [rowData.region]
+                        : []),
+                      ...regionOptions,
+                    ];
+                    const selectedRegion =
+                      mergedRegionOptions.find(
+                        (opt) => opt.id === field.value,
+                      ) ?? null;
+
+                    return (
+                      <Autocomplete
+                        options={mergedRegionOptions}
+                        loading={regionsLoading}
+                        getOptionLabel={(opt) => opt?.name ?? ""}
+                        isOptionEqualToValue={(opt, val) =>
+                          opt.id === val?.id
+                        }
+                        value={selectedRegion}
+                        onChange={(_, selected) =>
+                          field.onChange(selected?.id ?? "")
+                        }
+                        onOpen={() => setRegionOpen(true)}
+                        renderInput={(params) => (
+                          <div
+                            ref={params.InputProps.ref}
+                            className={`app-modal__input-wrap${errors.region_id ? " app-modal__input-wrap--error" : ""}`}>
+                            <label className="app-modal__label">
+                              Region <span className="app-modal__required">*</span>
+                            </label>
+                            <input
+                              {...params.inputProps}
+                              autoComplete="off"
+                              placeholder={
+                                regionsLoading ? "Loading..." : "Search..."
+                              }
+                            />
+                          </div>
+                        )}
+                        slotProps={{
+                          paper: { className: "app-modal__autocomplete-paper" },
+                        }}
+                      />
+                    );
+                  }}
+                />
+                {errors.region_id && (
+                  <p className="app-modal__error">
+                    <ReportProblemIcon />
+                    {errors.region_id?.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="app-modal__field">
+                <Controller
+                  name="area_head_id"
+                  control={control}
+                  render={({ field }) => {
+                    const mergedAreaHeadOptions = [
+                      ...(rowData?.area_head
+                        ? areaHeadOptions.some(
+                            (o) => o.id === rowData.area_head.id,
+                          )
+                          ? []
+                          : [rowData.area_head]
+                        : []),
+                      ...areaHeadOptions,
+                    ];
+                    const selectedAreaHead =
+                      mergedAreaHeadOptions.find(
+                        (opt) => opt.id === field.value,
+                      ) ?? null;
+
+                    return (
+                      <Autocomplete
+                        options={mergedAreaHeadOptions}
+                        loading={areaHeadsLoading}
+                        getOptionLabel={(opt) => opt?.full_name ?? ""}
+                        isOptionEqualToValue={(opt, val) =>
+                          opt.id === val?.id
+                        }
+                        value={selectedAreaHead}
+                        onChange={(_, selected) =>
+                          field.onChange(selected?.id ?? "")
+                        }
+                        onOpen={() => setAreaHeadOpen(true)}
+                        renderInput={(params) => (
+                          <div
+                            ref={params.InputProps.ref}
+                            className={`app-modal__input-wrap${errors.area_head_id ? " app-modal__input-wrap--error" : ""}`}>
+                            <label className="app-modal__label">
+                              Area Head{" "}
+                              <span className="app-modal__required">*</span>
+                            </label>
+                            <input
+                              {...params.inputProps}
+                              autoComplete="off"
+                              placeholder={
+                                areaHeadsLoading ? "Loading..." : "Search..."
+                              }
+                            />
+                          </div>
+                        )}
+                        slotProps={{
+                          paper: { className: "app-modal__autocomplete-paper" },
+                        }}
+                      />
+                    );
+                  }}
+                />
+                {errors.area_head_id && (
+                  <p className="app-modal__error">
+                    <ReportProblemIcon />
+                    {errors.area_head_id?.message}
+                  </p>
+                )}
               </div>
             </div>
+          </div>
 
-            <div className="am__footer">
-              <UniversalButton
-                label="Edit"
-                icon={<EditIcon />}
-                onClick={() => setMode("edit")}
-                modalVariant={true}
-              />
-            </div>
-          </>
-        ) : (
-          <form onSubmit={handleSubmit(onSubmit)} noValidate>
-            <div className="am__group">
-              <p className="am__group-label">Area Details</p>
-              <div className="am__stack">
-                <div className="am__field">
-                  <Controller
-                    name="name"
-                    control={control}
-                    render={({ field }) => (
-                      <div
-                        className={`am__input-wrap${errors.name ? " am__input-wrap--error" : ""}`}>
-                        <label className="am__label">
-                          Area Name <span className="am__required">*</span>
-                        </label>
-                        <input type="text" {...field} autoComplete="off" />
-                      </div>
-                    )}
-                  />
-                  {errors.name && (
-                    <p className="am__error">
-                      <ReportProblemIcon />
-                      {errors.name?.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="am__field">
-                  <Controller
-                    name="region_id"
-                    control={control}
-                    render={({ field }) => {
-                      const mergedRegionOptions = [
-                        ...(rowData?.region
-                          ? regionOptions.some(
-                              (o) => o.id === rowData.region.id,
-                            )
-                            ? []
-                            : [rowData.region]
-                          : []),
-                        ...regionOptions,
-                      ];
-                      const selectedRegion =
-                        mergedRegionOptions.find(
-                          (opt) => opt.id === field.value,
-                        ) ?? null;
-
-                      return (
-                        <Autocomplete
-                          options={mergedRegionOptions}
-                          loading={regionsLoading}
-                          getOptionLabel={(opt) => opt?.name ?? ""}
-                          isOptionEqualToValue={(opt, val) =>
-                            opt.id === val?.id
-                          }
-                          value={selectedRegion}
-                          onChange={(_, selected) =>
-                            field.onChange(selected?.id ?? "")
-                          }
-                          onOpen={() => setRegionOpen(true)}
-                          renderInput={(params) => (
-                            <div
-                              ref={params.InputProps.ref}
-                              className={`am__input-wrap${errors.region_id ? " am__input-wrap--error" : ""}`}>
-                              <label className="am__label">
-                                Region <span className="am__required">*</span>
-                              </label>
-                              <input
-                                {...params.inputProps}
-                                autoComplete="off"
-                                placeholder={
-                                  regionsLoading ? "Loading..." : "Search..."
-                                }
-                              />
-                            </div>
-                          )}
-                          slotProps={{
-                            paper: { className: "am__autocomplete-paper" },
-                          }}
-                        />
-                      );
-                    }}
-                  />
-                  {errors.region_id && (
-                    <p className="am__error">
-                      <ReportProblemIcon />
-                      {errors.region_id?.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="am__field">
-                  <Controller
-                    name="area_head_id"
-                    control={control}
-                    render={({ field }) => {
-                      const mergedAreaHeadOptions = [
-                        ...(rowData?.area_head
-                          ? areaHeadOptions.some(
-                              (o) => o.id === rowData.area_head.id,
-                            )
-                            ? []
-                            : [rowData.area_head]
-                          : []),
-                        ...areaHeadOptions,
-                      ];
-                      const selectedAreaHead =
-                        mergedAreaHeadOptions.find(
-                          (opt) => opt.id === field.value,
-                        ) ?? null;
-
-                      return (
-                        <Autocomplete
-                          options={mergedAreaHeadOptions}
-                          loading={areaHeadsLoading}
-                          getOptionLabel={(opt) => opt?.full_name ?? ""}
-                          isOptionEqualToValue={(opt, val) =>
-                            opt.id === val?.id
-                          }
-                          value={selectedAreaHead}
-                          onChange={(_, selected) =>
-                            field.onChange(selected?.id ?? "")
-                          }
-                          onOpen={() => setAreaHeadOpen(true)}
-                          renderInput={(params) => (
-                            <div
-                              ref={params.InputProps.ref}
-                              className={`am__input-wrap${errors.area_head_id ? " am__input-wrap--error" : ""}`}>
-                              <label className="am__label">
-                                Area Head{" "}
-                                <span className="am__required">*</span>
-                              </label>
-                              <input
-                                {...params.inputProps}
-                                autoComplete="off"
-                                placeholder={
-                                  areaHeadsLoading ? "Loading..." : "Search..."
-                                }
-                              />
-                            </div>
-                          )}
-                          slotProps={{
-                            paper: { className: "am__autocomplete-paper" },
-                          }}
-                        />
-                      );
-                    }}
-                  />
-                  {errors.area_head_id && (
-                    <p className="am__error">
-                      <ReportProblemIcon />
-                      {errors.area_head_id?.message}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="am__footer">
-              {selectedId && <BackButton onClick={() => setMode("view")} />}
-              <ConfirmButton
-                label={
-                  isLoading ? "Saving..." : mode === "edit" ? "Update" : "Save"
-                }
-                onClick={handleSubmit(onSubmit)}
-                disabled={isLoading}
-              />
-            </div>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
+          <div className="app-modal__footer">
+            {selectedId && <BackButton onClick={() => setMode("view")} />}
+            <ConfirmButton
+              label={
+                isLoading ? "Saving..." : mode === "edit" ? "Update" : "Save"
+              }
+              onClick={handleSubmit(onSubmit)}
+              disabled={isLoading}
+            />
+          </div>
+        </form>
+      )}
+    </AppModal>
   );
 };
 

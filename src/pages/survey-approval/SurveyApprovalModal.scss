@@ -56,7 +56,7 @@
   }
 
   &__header-icon {
-    font-size: 1.1rem !important;
+    font-size: calc(1.1rem * var(--icon-scale, 1)) !important;
     color: $primary-main;
 
     [data-theme="dark"] & {
@@ -69,15 +69,6 @@
       [data-theme="dark"] & {
         color: color.adjust($status-error, $lightness: 10%) !important;
       }
-    }
-  }
-
-  &__close {
-    color: $text-muted !important;
-    transition: color 0.15s !important;
-
-    &:hover {
-      color: $primary-main !important;
     }
   }
 
@@ -114,57 +105,11 @@
     }
   }
 
-  &__group {
-    margin-bottom: 16px;
-  }
-
-  &__group-label {
-    font-size: 0.68rem;
-    font-weight: 600;
-    color: $text-muted;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    margin: 0 0 10px;
-    font-family: "Poppins", sans-serif;
-
-    [data-theme="dark"] & {
-      color: rgba(255, 255, 255, 0.35);
-    }
-  }
-
-  &__stack {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
   &__field {
     position: relative;
 
     &--full {
       width: 100%;
-    }
-  }
-
-  &__label {
-    position: absolute;
-    top: -9px;
-    left: 12px;
-    background: $bg-main;
-    padding: 0 4px;
-    font-size: 0.68rem;
-    font-weight: 400;
-    color: $text-muted;
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    z-index: 1;
-    transition: color 0.2s;
-    font-family: "Poppins", sans-serif;
-
-    [data-theme="dark"] & {
-      background: $bg-main;
-      color: rgba(255, 255, 255, 0.4);
     }
   }
 
@@ -201,11 +146,6 @@
         [data-theme="dark"] & {
           color: rgba(255, 255, 255, 0.4) !important;
         }
-      }
-
-      .sm__label {
-        color: $text-muted !important;
-        opacity: 0.7;
       }
     }
 
@@ -335,7 +275,7 @@
       border-color 0.15s;
 
     svg {
-      font-size: 1rem !important;
+      font-size: calc(1rem * var(--icon-scale, 1)) !important;
     }
 
     &:disabled {
@@ -398,19 +338,6 @@
         border-color: $secondary-main;
         color: $secondary-main;
       }
-    }
-  }
-
-  &__skeleton-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 4px 0;
-
-    .ut__skeleton {
-      height: 44px;
-      border-radius: 8px;
-      display: block;
     }
   }
 

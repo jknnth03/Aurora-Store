@@ -19,6 +19,7 @@ import FolderSpecialIcon from "@mui/icons-material/FolderSpecial";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import MonitorHeartIcon from "@mui/icons-material/MonitorHeart";
 import DescriptionIcon from "@mui/icons-material/Description";
+import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
 
 export const iconStyles = {
   main: { fontSize: "22px" },
@@ -66,6 +67,13 @@ export const MODULES = {
         displayName: "Users",
         path: "users",
         icon: <PersonAddIcon sx={iconStyles.child} />,
+      },
+      ONEUSER: {
+        name: "One User",
+        permissionId: "usermanagement.one_user",
+        displayName: "One User",
+        path: "one-user",
+        icon: <PeopleAltIcon sx={iconStyles.child} />,
       },
       ROLES: {
         name: "Roles",
@@ -154,10 +162,10 @@ export const MODULES = {
   },
 
   QA: {
-    name: "QA Checklist",
+    name: "QA Dashboard",
     permissionId: "qa.qa_checklist",
-    displayName: "QA Checklist",
-    path: "/qa/checklist",
+    displayName: "QA Dashboard",
+    path: "/qa/dashboard",
     icon: <FactCheckIcon sx={iconStyles.main} />,
     children: null,
   },

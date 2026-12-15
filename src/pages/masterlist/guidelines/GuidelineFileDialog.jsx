@@ -14,11 +14,11 @@ const GuidelineFileDialog = ({ open, onClose, fileUrl, filename }) => {
       fullWidth
       PaperProps={{ className: "gfd__paper" }}>
       <div className="gfd__header">
-        <div className="gfd__header-title">
-          <DescriptionIcon className="gfd__header-icon" />
+        <div className="app-modal__header-title">
+          <DescriptionIcon className="app-modal__header-icon" />
           <span>{filename ?? "Guideline File"}</span>
         </div>
-        <IconButton className="gfd__close" onClick={onClose} size="small">
+        <IconButton className="app-modal__close" onClick={onClose} size="small">
           <CloseIcon fontSize="small" />
         </IconButton>
       </div>

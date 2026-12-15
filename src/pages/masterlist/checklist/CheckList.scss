@@ -61,15 +61,17 @@
   }
 }
 
-// Force center the View Checklist column
-table td:has(.checklist__view-btn),
-table th:contains("View Checklist") {
+// Center the View Checklist column (4th) — only on this page's table.
+.checklist-page table td:has(.checklist__view-btn),
+.checklist-page table td:nth-child(4),
+.checklist-page table th:nth-child(4) {
   text-align: center !important;
 }
 
-// Alternative - target the last column if View Checklist is the 4th column
-table td:nth-child(4),
-table th:nth-child(4) {
+// Keeps the View Checklist dialog's Remarks column (4th) centered, as it was
+// when the rule above was global. Delete this to left-align it like the rest.
+.clv__table th:nth-child(4),
+.clv__table td:nth-child(4) {
   text-align: center !important;
 }
 
@@ -111,7 +113,7 @@ table th:nth-child(4) {
   }
 
   &__header-icon {
-    font-size: 1.1rem !important;
+    font-size: calc(1.1rem * var(--icon-scale, 1)) !important;
     color: $primary-main;
 
     [data-theme="dark"] & {

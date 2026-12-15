@@ -159,10 +159,10 @@ const LoadingSkeleton = () => (
 );
 
 const STATUS_CLASS = {
-  Done: "badge--done",
-  Completed: "badge--done",
-  Pending: "badge--pending",
-  "Previous Month": "badge--prev",
+  Done: "qad-badge--done",
+  Completed: "qad-badge--done",
+  Pending: "qad-badge--pending",
+  "Previous Month": "qad-badge--prev",
 };
 const StatusBadge = ({ val }) => (
   <span className={`qad-badge ${STATUS_CLASS[val] ?? ""}`}>{val}</span>
@@ -832,7 +832,7 @@ const Dashboard = () => {
           <div>
             <h1 className="qad__title">Aurora Store — QA Dashboard</h1>
             <p className="qad__subtitle">
-              QA Checklist monitoring · {MONTHS[month - 1]} {year}
+              QA Dashboard monitoring · {MONTHS[month - 1]} {year}
             </p>
           </div>
         </div>

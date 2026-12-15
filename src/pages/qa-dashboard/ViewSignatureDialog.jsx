@@ -4,20 +4,16 @@ import IconButton from "@mui/material/IconButton";
 import CircularProgress from "@mui/material/CircularProgress";
 import CloseIcon from "@mui/icons-material/Close";
 import DrawIcon from "@mui/icons-material/Draw";
-import { useViewSignatureQuery } from "../../features/api/survey-approval/surveyApprovalApi";
 import "./ViewSignatureDialog.scss";
 
-const ViewSignatureDialog = ({ open, onClose, entryId, signerName }) => {
-  // Fetches the signature image (returned as an object URL) only when the dialog is open
-  const {
-    data: signatureUrl,
-    isFetching,
-    isError,
-  } = useViewSignatureQuery(entryId, {
-    skip: !open || !entryId,
-    refetchOnMountOrArgChange: true,
-  });
-
+const ViewSignatureDialog = ({
+  open,
+  onClose,
+  signatureUrl,
+  isLoading = false,
+  isError = false,
+  signerName,
+}) => {
   return (
     <Dialog
       open={open}
@@ -36,7 +32,7 @@ const ViewSignatureDialog = ({ open, onClose, entryId, signerName }) => {
       </div>
       <DialogContent className="vsig__content">
         <div className="vsig__sig-wrapper">
-          {isFetching ? (
+          {isLoading ? (
             <CircularProgress size={24} sx={{ color: "#e87722" }} />
           ) : isError ? (
             <p className="vsig__empty">Failed to load signature.</p>

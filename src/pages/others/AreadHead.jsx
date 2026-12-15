@@ -11,7 +11,6 @@ import {
   useChipColors,
   CHIP_SX,
 } from "../../components/accountmenu/ChipColorPickerDialog";
-import "./AreaHead.scss";
 import { useGetAreaHeadsQuery } from "../../features/api/others/areaHeadApi";
 
 const buildColumns = () => [

@@ -8,8 +8,8 @@ import Tooltip from "@mui/material/Tooltip";
 import Snackbar from "@mui/material/Snackbar";
 import Alert from "@mui/material/Alert";
 import PageContainer from "../../reusable-components/page-container/PageContainer";
-import QAChecklistTable from "./QAChecklistTable";
-import QAChecklistModal, { StatusChip } from "./QAChecklistModal";
+import QADashboardTable from "./QADashboardTable";
+import QADashboardModal, { StatusChip } from "./QADashboardModal";
 import ExportDialog from "./ExportDialog";
 import TablePagination from "../../reusable-components/table-pagination/TablePagination";
 import { TableDropdownField } from "../../reusable-components/table-search/TableSearch";
@@ -23,7 +23,7 @@ import {
   useGetGradeRulesQuery,
   useGetAllowableDaysQuery,
 } from "../../features/api/masterlist/ChecklistsettingsApi";
-import "./QAChecklist.scss";
+import "./QADashboard.scss";
 
 const MONTHS = [
   "January",
@@ -162,7 +162,7 @@ const columns = (month, year, allowableDays) => [
     sortable: false,
     render: (_, row) => {
       const completed = getCompletedWeeks(row);
-      return <span className="qa-checklist__week-badge">{completed}/4</span>;
+      return <span className="qa-dashboard__week-badge">{completed}/4</span>;
     },
   },
   {
@@ -176,7 +176,7 @@ const columns = (month, year, allowableDays) => [
   },
 ];
 
-const QAChecklist = () => {
+const QADashboard = () => {
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
@@ -366,7 +366,7 @@ const QAChecklist = () => {
       URL.revokeObjectURL(url);
 
       setExportDialogOpen(false);
-    } catch (err) {
+    } catch {
       setSnackbar({
         open: true,
         message: "Failed to export area report.",
@@ -382,10 +382,10 @@ const QAChecklist = () => {
       <PageContainer
         isEmpty={isEmpty}
         actions={
-          <div className="qa-checklist__actions">
-            <div className="qa-checklist__actions-row">
-              <div className="qa-checklist__filters">
-                <div className="qa-checklist__filters-left">
+          <div className="qa-dashboard__actions">
+            <div className="qa-dashboard__actions-row">
+              <div className="qa-dashboard__filters">
+                <div className="qa-dashboard__filters-left">
                   <TableDropdownField
                     value={selectedRegion}
                     onChange={handleRegionChange}
@@ -401,27 +401,27 @@ const QAChecklist = () => {
                   />
                 </div>
 
-                <div className="qa-checklist__month-nav">
+                <div className="qa-dashboard__month-nav">
                   <IconButton
-                    className="qa-checklist__month-arrow"
+                    className="qa-dashboard__month-arrow"
                     onClick={handlePrev}
                     size="small">
                     <ChevronLeftIcon />
                   </IconButton>
-                  <span className="qa-checklist__month-label">
+                  <span className="qa-dashboard__month-label">
                     QA Dashboard: Month of {monthLabel} {year}
                   </span>
                   <IconButton
-                    className="qa-checklist__month-arrow"
+                    className="qa-dashboard__month-arrow"
                     onClick={handleNext}
                     size="small">
                     <ChevronRightIcon />
                   </IconButton>
                 </div>
 
-                <div className="qa-checklist__actions-right">
+                <div className="qa-dashboard__actions-right">
                   <Button
-                    className="qa-checklist__export-btn"
+                    className="qa-dashboard__export-btn"
                     startIcon={<FileDownloadOutlinedIcon />}
                     onClick={handleOpenExportDialog}
                     size="small">
@@ -441,7 +441,7 @@ const QAChecklist = () => {
             onRowsPerPageChange={handleRowsPerPage}
           />
         }>
-        <QAChecklistTable
+        <QADashboardTable
           columns={columns(month, year, allowableDays)}
           data={tableData}
           isLoading={isFetching}
@@ -452,7 +452,7 @@ const QAChecklist = () => {
         />
       </PageContainer>
 
-      <QAChecklistModal
+      <QADashboardModal
         open={modalOpen}
         rowData={selectedRow}
         month={month}
@@ -486,4 +486,4 @@ const QAChecklist = () => {
   );
 };
 
-export default QAChecklist;
+export default QADashboard;

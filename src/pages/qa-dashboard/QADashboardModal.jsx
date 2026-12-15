@@ -28,7 +28,7 @@ import {
 } from "../../features/api/qa-checklist/qaChecklistApi";
 import QAReportDialog from "./QAReportDialog";
 import ConfirmDialog from "../../reusable-components/comfirm-dialog/ConfirmDialog";
-import "./QAChecklistModal.scss";
+import "./QADashboardModal.scss";
 import StartCheckingDialog from "./StartCheckingDialog";
 
 const MONTHS = [
@@ -81,7 +81,6 @@ export const StatusChip = ({ status }) => {
     "for signature": {
       label: "For Signature",
       cls: "chip--signature",
-      style: { backgroundColor: "#e3f2fd", color: "#1565c0" },
     },
     approved: { label: "Pending", cls: "chip--pending" },
     "for approval": { label: "Waiting for Approval", cls: "chip--pending" },
@@ -111,7 +110,7 @@ export const StatusChip = ({ status }) => {
 
   return (
     <Tooltip title={isTruncated ? config.label : ""} placement="top" arrow>
-      <span className={`qa-cm__chip ${config.cls}`} style={config.style}>
+      <span className={`qa-cm__chip ${config.cls}`}>
         {displayLabel}
       </span>
     </Tooltip>
@@ -406,7 +405,7 @@ const ForApprovalDialog = ({ open, entry, onClose, onSuccess }) => {
   );
 };
 
-const QAChecklistModal = ({
+const QADashboardModal = ({
   open,
   rowData,
   month,
@@ -931,4 +930,4 @@ const QAChecklistModal = ({
   );
 };
 
-export default QAChecklistModal;
+export default QADashboardModal;

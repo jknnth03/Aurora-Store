@@ -22,38 +22,6 @@
     flex-shrink: 0;
   }
 
-  &__header-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: $primary-main;
-    font-family: "Poppins", sans-serif;
-
-    [data-theme="dark"] & {
-      color: $secondary-main;
-    }
-  }
-
-  &__header-icon {
-    font-size: 1.1rem !important;
-    color: $primary-main;
-
-    [data-theme="dark"] & {
-      color: $secondary-main;
-    }
-  }
-
-  &__close {
-    color: $text-muted !important;
-    transition: color 0.15s !important;
-
-    &:hover {
-      color: $primary-main !important;
-    }
-  }
-
   &__content {
     padding: 16px 20px 20px !important;
     display: flex;

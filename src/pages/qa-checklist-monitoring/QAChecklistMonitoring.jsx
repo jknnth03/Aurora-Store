@@ -6,9 +6,9 @@ import Tooltip from "@mui/material/Tooltip";
 import Snackbar from "@mui/material/Snackbar";
 import Alert from "@mui/material/Alert";
 import PageContainer from "../../reusable-components/page-container/PageContainer";
-import QAChecklistTable from "../qa-checklist/QAChecklistTable";
+import QADashboardTable from "../qa-dashboard/QADashboardTable";
 import QAMonitoringModal from "./QAMonitoringModal";
-import { StatusChip } from "../qa-checklist/QAChecklistModal";
+import { StatusChip } from "../qa-dashboard/QADashboardModal";
 import TablePagination from "../../reusable-components/table-pagination/TablePagination";
 import { TableDropdownField } from "../../reusable-components/table-search/TableSearch";
 import { useGetQaChecklistsQuery } from "../../features/api/qa-checklist/qaChecklistApi";
@@ -18,7 +18,7 @@ import {
   useGetGradeRulesQuery,
   useGetAllowableDaysQuery,
 } from "../../features/api/masterlist/ChecklistsettingsApi";
-import "../qa-checklist/QAChecklist.scss";
+import "../qa-dashboard/QADashboard.scss";
 
 const MONTHS = [
   "January",
@@ -149,7 +149,7 @@ const columns = (month, year, allowableDays) => [
     sortable: false,
     render: (_, row) => {
       const completed = getCompletedWeeks(row);
-      return <span className="qa-checklist__week-badge">{completed}/4</span>;
+      return <span className="qa-dashboard__week-badge">{completed}/4</span>;
     },
   },
   {
@@ -298,10 +298,10 @@ const QAChecklistMonitoring = () => {
       <PageContainer
         isEmpty={isEmpty}
         actions={
-          <div className="qa-checklist__actions">
-            <div className="qa-checklist__actions-row">
-              <div className="qa-checklist__filters">
-                <div className="qa-checklist__filters-left">
+          <div className="qa-dashboard__actions">
+            <div className="qa-dashboard__actions-row">
+              <div className="qa-dashboard__filters">
+                <div className="qa-dashboard__filters-left">
                   <TableDropdownField
                     value={selectedRegion}
                     onChange={handleRegionChange}
@@ -317,18 +317,18 @@ const QAChecklistMonitoring = () => {
                   />
                 </div>
 
-                <div className="qa-checklist__month-nav">
+                <div className="qa-dashboard__month-nav">
                   <IconButton
-                    className="qa-checklist__month-arrow"
+                    className="qa-dashboard__month-arrow"
                     onClick={handlePrev}
                     size="small">
                     <ChevronLeftIcon />
                   </IconButton>
-                  <span className="qa-checklist__month-label">
+                  <span className="qa-dashboard__month-label">
                     QA Dashboard: Month of {monthLabel} {year}
                   </span>
                   <IconButton
-                    className="qa-checklist__month-arrow"
+                    className="qa-dashboard__month-arrow"
                     onClick={handleNext}
                     size="small">
                     <ChevronRightIcon />
@@ -347,7 +347,7 @@ const QAChecklistMonitoring = () => {
             onRowsPerPageChange={handleRowsPerPage}
           />
         }>
-        <QAChecklistTable
+        <QADashboardTable
           columns={columns(month, year, allowableDays)}
           data={tableData}
           isLoading={isFetching}

@@ -21,11 +21,11 @@ const GuidelineDialog = ({ open, onClose, guideline, isLoading = false }) => {
       fullWidth
       PaperProps={{ className: "gd__paper" }}>
       <div className="gd__header">
-        <div className="gd__header-title">
-          <MenuBookIcon className="gd__header-icon" />
+        <div className="app-modal__header-title">
+          <MenuBookIcon className="app-modal__header-icon" />
           <span>{guideline?.title || "Checklist Guideline"}</span>
         </div>
-        <IconButton size="small" className="gd__close" onClick={onClose}>
+        <IconButton size="small" className="app-modal__close" onClick={onClose}>
           <CloseIcon fontSize="small" />
         </IconButton>
       </div>

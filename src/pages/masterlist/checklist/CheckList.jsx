@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { useRememberQueryParams } from "../../../hooks/useRememberQueryParams";
-import useDebounce from "../../../hooks/useDebounce";
 import ChecklistIcon from "@mui/icons-material/Checklist";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveRedEyeIcon from "@mui/icons-material/RemoveRedEye";
@@ -28,6 +26,8 @@ import {
   useChipColors,
   CHIP_SX,
 } from "../../../components/accountmenu/ChipColorPickerDialog";
+import useListPage from "../../../hooks/useListPage";
+import useArchiveRestore from "../../../hooks/useArchiveRestore";
 
 const formatDate = (dateStr) => {
   if (!dateStr) return "—";
@@ -92,27 +92,33 @@ const buildColumns = (isArchived, onViewChecklist) => [
 ];
 
 const CheckList = () => {
-  const [page, setPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [sortBy, setSortBy] = useState(null);
-  const [sortOrder, setSortOrder] = useState("asc");
-  const [queryParams, setQueryParams, , resetAfterArchive, resetAfterRestore] =
-    useRememberQueryParams();
-  const showArchived = queryParams.status === "inactive";
-  const search = queryParams.search ?? "";
-  const debouncedSearch = useDebounce(search, 500);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [selectedId, setSelectedId] = useState(null);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [toArchive, setToArchive] = useState(null);
-  const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
-  const [toRestore, setToRestore] = useState(null);
+  const {
+    resetAfterArchive,
+    resetAfterRestore,
+    page,
+    setPage,
+    rowsPerPage,
+    sortBy,
+    sortOrder,
+    setQueryParams,
+    showArchived,
+    search,
+    debouncedSearch,
+    currentStatus,
+    handleSort,
+    handleRowsPerPage,
+    handleSearch,
+    modalOpen,
+    selectedId,
+    handleAdd,
+    handleRowClick,
+    handleClose,
+  } = useListPage();
+
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [viewSelectedId, setViewSelectedId] = useState(null);
 
   useChipColors();
-
-  const currentStatus = showArchived ? "inactive" : "active";
 
   const { data, isFetching, error } = useGetChecklistsQuery({
     status: currentStatus,
@@ -122,37 +128,27 @@ const CheckList = () => {
   });
   const [archiveChecklist, { isLoading: isArchiving }] =
     useArchiveChecklistMutation();
+  const {
+    confirmOpen,
+    setConfirmOpen,
+    toArchive,
+    setToArchive,
+    restoreConfirmOpen,
+    setRestoreConfirmOpen,
+    toRestore,
+    setToRestore,
+    handleArchiveClick,
+    handleConfirmArchive,
+    handleRestoreClick,
+    handleConfirmRestore,
+  } = useArchiveRestore(archiveChecklist, "Checklist", {
+    onArchived: resetAfterArchive,
+    onRestored: resetAfterRestore,
+  });
 
   const is404 = error?.status === 404;
   const tableData = data?.data?.data ?? [];
   const total = data?.data?.total ?? 0;
-
-  const handleSort = (key, order) => {
-    setSortBy(key);
-    setSortOrder(order);
-    setPage(1);
-  };
-  const handleRowsPerPage = (val) => {
-    setRowsPerPage(val);
-    setPage(1);
-  };
-  const handleSearch = (val) => {
-    setQueryParams({ search: val || null }, { retain: true });
-    setPage(1);
-  };
-
-  const handleAdd = () => {
-    setSelectedId(null);
-    setModalOpen(true);
-  };
-  const handleRowClick = (row) => {
-    setSelectedId(row.id);
-    setModalOpen(true);
-  };
-  const handleClose = () => {
-    setModalOpen(false);
-    setSelectedId(null);
-  };
 
   const handleViewChecklist = (row) => {
     setViewSelectedId(row.id);
@@ -163,45 +159,10 @@ const CheckList = () => {
     setViewSelectedId(null);
   };
 
-  const handleArchiveClick = (row) => {
-    setToArchive(row);
-    setConfirmOpen(true);
-  };
-  const handleConfirmArchive = async () => {
-    try {
-      await archiveChecklist(toArchive.id).unwrap();
-      window.__snackbar__?.enqueueSnackbar("Checklist archived successfully.", {
-        variant: "success",
-      });
-      setConfirmOpen(false);
-      setToArchive(null);
-      resetAfterArchive();
-    } catch (err) {
-      console.error("Archive failed:", err);
-    }
-  };
-
-  const handleRestoreClick = (row) => {
-    setToRestore(row);
-    setRestoreConfirmOpen(true);
-  };
-  const handleConfirmRestore = async () => {
-    try {
-      await archiveChecklist(toRestore.id).unwrap();
-      window.__snackbar__?.enqueueSnackbar("Checklist restored successfully.", {
-        variant: "success",
-      });
-      setRestoreConfirmOpen(false);
-      setToRestore(null);
-      resetAfterRestore();
-    } catch (err) {
-      console.error("Restore failed:", err);
-    }
-  };
-
   return (
     <>
       <PageContainer
+        className="checklist-page"
         title="Checklist"
         titleIcon={<ChecklistIcon />}
         isEmpty={!isFetching && (tableData.length === 0 || is404)}

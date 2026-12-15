@@ -13,6 +13,6 @@ export const apiSlice = createApi({
     },
   }),
   refetchOnMountOrArgChange: true,
-  tagTypes: ["Users", "SurveyApproval", "QaChecklist", "Badge"],
+  tagTypes: ["Users", "SurveyApproval", "QaChecklist", "Badge", "OneUser"],
   endpoints: () => ({}),
 });

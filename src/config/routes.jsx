@@ -5,6 +5,7 @@ import PublicRoute from "./PublicRoute.jsx";
 import Dashboard from "../pages/dashboard/Dashboard.jsx";
 import Users from "../pages/user-management/user/Users.jsx";
 import Roles from "../pages/user-management/roles/Roles.jsx";
+import OneUser from "../pages/user-management/one-user/OneUser.jsx";
 import Login from "../pages/login/Login.jsx";
 import Stores from "../pages/masterlist/stores/Stores.jsx";
 import ScoreRating from "../pages/masterlist/score-rating/ScoreRating.jsx";
@@ -14,7 +15,7 @@ import Region from "../pages/masterlist/region/Region.jsx";
 import Area from "../pages/masterlist/area/Area.jsx";
 import RegionHead from "../pages/others/RegionHead.jsx";
 import AreaHead from "../pages/others/AreadHead.jsx";
-import QAChecklist from "../pages/qa-checklist/QAChecklist.jsx";
+import QADashboard from "../pages/qa-dashboard/QADashboard.jsx";
 import QAChecklistMonitoring from "../pages/qa-checklist-monitoring/QAChecklistMonitoring.jsx";
 import SurveyApproval from "../pages/survey-approval/SurveyApproval.jsx";
 import CheckListSettings from "../pages/settings/checklist-settings/CheckListSettings.jsx";
@@ -46,6 +47,14 @@ export const ROUTES = [
         element: <Users />,
         handle: {
           permission: MODULES.USERMANAGEMENT.children.USERS.permissionId,
+        },
+      },
+      {
+        id: "USERMANAGEMENT.ONEUSER",
+        path: `${MODULES.USERMANAGEMENT.path}/${MODULES.USERMANAGEMENT.children.ONEUSER.path}`,
+        element: <OneUser />,
+        handle: {
+          permission: MODULES.USERMANAGEMENT.children.ONEUSER.permissionId,
         },
       },
       {
@@ -117,7 +126,7 @@ export const ROUTES = [
       {
         id: "QA.QA_CHECKLIST",
         path: MODULES.QA.path,
-        element: <QAChecklist />,
+        element: <QADashboard />,
         handle: { permission: MODULES.QA.permissionId },
       },
       {

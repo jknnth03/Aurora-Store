@@ -11,7 +11,6 @@ import {
   useChipColors,
   CHIP_SX,
 } from "../../components/accountmenu/ChipColorPickerDialog";
-import "./RegionHead.scss";
 import { useGetRegionHeadsQuery } from "../../features/api/others/regionHeadApi";
 
 const buildColumns = () => [
@@ -34,11 +33,13 @@ const buildColumns = () => [
     render: (val) => val?.length ?? 0,
   },
   {
-    key: "areas",
+    // Own key so it doesn't clash with "No. of Areas"; counts from row.areas.
+    key: "store_count",
     label: "No. of Stores",
     sortable: false,
-    render: (val) =>
-      val?.reduce((acc, area) => acc + (area.store?.length ?? 0), 0) ?? 0,
+    render: (_, row) =>
+      row.areas?.reduce((acc, area) => acc + (area.store?.length ?? 0), 0) ??
+      0,
   },
   {
     key: "status",

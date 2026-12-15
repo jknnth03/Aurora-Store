@@ -47,7 +47,7 @@ $bg: #fdf6ee;
   }
 
   &__header-icon {
-    font-size: 1.5rem !important;
+    font-size: calc(1.5rem * var(--icon-scale, 1)) !important;
     color: $accent !important;
   }
 
@@ -661,7 +661,7 @@ $bg: #fdf6ee;
   }
 
   &__empty-icon {
-    font-size: 3rem !important;
+    font-size: calc(3rem * var(--icon-scale, 1)) !important;
     color: $accent;
     opacity: 0.4;
     margin-bottom: 12px;

@@ -24,7 +24,7 @@
 
   &__title-icon {
     color: $primary-main;
-    font-size: 1.2rem;
+    font-size: calc(1.2rem * var(--icon-scale, 1));
   }
 
   &__close-btn {

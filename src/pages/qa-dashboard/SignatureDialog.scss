@@ -18,7 +18,7 @@
   }
 
   &-icon {
-    font-size: 20px !important;
+    font-size: calc(20px * var(--icon-scale, 1)) !important;
     color: #e87722;
   }
 

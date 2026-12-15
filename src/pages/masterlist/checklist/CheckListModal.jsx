@@ -92,11 +92,11 @@ const questionSchema = yup.object({
 });
 
 const sectionSchema = yup.object({
-  title: yup.string().required("Section title is required"),
+  title: yup.string().required("Category title is required"),
   order_index: yup.number(),
   percentage: yup
     .string()
-    .required("Section grade is required")
+    .required("Category grade is required")
     .matches(/^\d+$/, "Numbers only"),
   questions: yup
     .array()
@@ -109,10 +109,10 @@ const schema = yup.object({
   sections: yup
     .array()
     .of(sectionSchema)
-    .min(1, "At least one section is required")
+    .min(1, "At least one category is required")
     .test(
       "total-score-grade",
-      `Total section grade must equal exactly ${TOTAL_SCORE_GRADE}%`,
+      `Total category grade must equal exactly ${TOTAL_SCORE_GRADE}%`,
       (sections) => {
         const total = (sections ?? []).reduce(
           (acc, s) => acc + (Number(s.percentage) || 0),
@@ -135,7 +135,7 @@ const SkeletonLoader = () => (
 );
 
 const ViewField = ({ label, value }) => (
-  <div className="clm__field">
+  <div className="app-modal__field">
     <div className="clm__input-wrap clm__input-wrap--disabled">
       <label className="clm__label">{label}</label>
       <input type="text" value={value ?? "—"} disabled readOnly />
@@ -239,7 +239,7 @@ const OptionsEditor = ({
         {ratingsLoading ? (
           <p className="clm__options-label">Loading options...</p>
         ) : ratings.length === 0 ? (
-          <p className="clm__error">
+          <p className="app-modal__error">
             <ReportProblemIcon />
             No score ratings available
           </p>
@@ -356,7 +356,7 @@ const QuestionCard = ({
         <div
           className={`clm__input-wrap${errQ?.question_text ? " clm__input-wrap--error" : ""}${disabled ? " clm__input-wrap--disabled" : ""}`}>
           <label className="clm__label">
-            Question{!disabled && <span className="clm__required"> *</span>}
+            Question{!disabled && <span className="app-modal__required"> *</span>}
           </label>
           {disabled ? (
             <input
@@ -378,7 +378,7 @@ const QuestionCard = ({
           )}
         </div>
         {errQ?.question_text && (
-          <p className="clm__error">
+          <p className="app-modal__error">
             <ReportProblemIcon />
             {errQ.question_text.message}
           </p>
@@ -451,10 +451,10 @@ const SectionCard = ({
       <div className="clm__section-header">
         <div className="clm__section-drag">
           <DragIndicatorIcon sx={{ fontSize: "18px", opacity: 0.35 }} />
-          <span className="clm__section-label">Section {sIdx + 1}</span>
+          <span className="clm__section-label">Category {sIdx + 1}</span>
         </div>
         {!disabled && totalSections > 1 && (
-          <Tooltip title="Remove section">
+          <Tooltip title="Remove category">
             <IconButton
               size="small"
               className="clm__icon-btn clm__icon-btn--danger"
@@ -468,7 +468,7 @@ const SectionCard = ({
       <div
         className={`clm__input-wrap${errS?.title ? " clm__input-wrap--error" : ""}${disabled ? " clm__input-wrap--disabled" : ""}`}>
         <label className="clm__label">
-          Title{!disabled && <span className="clm__required"> *</span>}
+          Title{!disabled && <span className="app-modal__required"> *</span>}
         </label>
         {disabled ? (
           <input
@@ -487,7 +487,7 @@ const SectionCard = ({
         )}
       </div>
       {errS?.title && (
-        <p className="clm__error">
+        <p className="app-modal__error">
           <ReportProblemIcon />
           {errS.title.message}
         </p>
@@ -496,8 +496,8 @@ const SectionCard = ({
       <div
         className={`clm__input-wrap${errS?.percentage ? " clm__input-wrap--error" : ""}${disabled ? " clm__input-wrap--disabled" : ""}`}>
         <label className="clm__label">
-          Section Grade
-          {!disabled && <span className="clm__required"> *</span>}
+          Category Grade
+          {!disabled && <span className="app-modal__required"> *</span>}
           {!disabled && (
             <span className="clm__label-hint"> (max {remainingGrade}%)</span>
           )}
@@ -561,7 +561,7 @@ const SectionCard = ({
         )}
       </div>
       {errS?.percentage && (
-        <p className="clm__error">
+        <p className="app-modal__error">
           <ReportProblemIcon />
           {errS.percentage.message}
         </p>
@@ -775,9 +775,9 @@ const CheckListModal = ({ open, onClose, selectedId = null }) => {
   };
 
   const headerIcon = {
-    add: <ChecklistIcon className="clm__header-icon" />,
-    view: <RemoveRedEyeIcon className="clm__header-icon" />,
-    edit: <EditIcon className="clm__header-icon" />,
+    add: <ChecklistIcon className="app-modal__header-icon" />,
+    view: <RemoveRedEyeIcon className="app-modal__header-icon" />,
+    edit: <EditIcon className="app-modal__header-icon" />,
   };
   const headerTitle = {
     add: "Add Checklist",
@@ -800,11 +800,11 @@ const CheckListModal = ({ open, onClose, selectedId = null }) => {
       fullWidth
       PaperProps={{ className: "clm__paper" }}>
       <div className="clm__header">
-        <div className="clm__header-title">
+        <div className="app-modal__header-title">
           {headerIcon[mode]}
           <span>{headerTitle[mode]}</span>
         </div>
-        <IconButton className="clm__close" onClick={onClose} size="small">
+        <IconButton className="app-modal__close" onClick={onClose} size="small">
           <CloseIcon fontSize="small" />
         </IconButton>
       </div>
@@ -820,11 +820,11 @@ const CheckListModal = ({ open, onClose, selectedId = null }) => {
                 {isView ? (
                   <ViewField label="Name" value={rowData?.name} />
                 ) : (
-                  <div className="clm__field">
+                  <div className="app-modal__field">
                     <div
                       className={`clm__input-wrap${errors.name ? " clm__input-wrap--error" : ""}`}>
                       <label className="clm__label">
-                        Name <span className="clm__required">*</span>
+                        Name <span className="app-modal__required">*</span>
                       </label>
                       <input
                         type="text"
@@ -834,7 +834,7 @@ const CheckListModal = ({ open, onClose, selectedId = null }) => {
                       />
                     </div>
                     {errors.name && (
-                      <p className="clm__error">
+                      <p className="app-modal__error">
                         <ReportProblemIcon />
                         {errors.name.message}
                       </p>
@@ -845,7 +845,7 @@ const CheckListModal = ({ open, onClose, selectedId = null }) => {
             </div>
 
             <div className="clm__group">
-              <p className="clm__group-label">Sections</p>
+              <p className="clm__group-label">Categories</p>
               <div className="clm__sections-list">
                 {sectionFields.map((sec, sIdx) => (
                   <SectionCard
@@ -871,12 +871,12 @@ const CheckListModal = ({ open, onClose, selectedId = null }) => {
                     appendSection(defaultSection(sectionFields.length + 1))
                   }>
                   <AddIcon sx={{ fontSize: "15px" }} />
-                  Add Section
+                  Add Category
                 </button>
               )}
 
               {(errors.sections?.message || errors.sections?.root?.message) && (
-                <p className="clm__error" style={{ marginTop: 6 }}>
+                <p className="app-modal__error" style={{ marginTop: 6 }}>
                   <ReportProblemIcon />
                   {errors.sections?.message ?? errors.sections?.root?.message}
                 </p>

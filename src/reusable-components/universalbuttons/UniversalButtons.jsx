@@ -2,7 +2,6 @@ import Button from "@mui/material/Button";
 import Tooltip from "@mui/material/Tooltip";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import SaveIcon from "@mui/icons-material/Save";
-import { useTheme } from "../../styles/Themecontext";
 import "./UniversalButtons.scss";
 
 const UniversalButton = ({
@@ -17,8 +16,6 @@ const UniversalButton = ({
   disabled,
   modalVariant = false,
 }) => {
-  const { isDark } = useTheme();
-
   const defaultSx = {
     height: "28px",
     minHeight: "unset",

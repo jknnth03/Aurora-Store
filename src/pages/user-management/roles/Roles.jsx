@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { useRememberQueryParams } from "../../../hooks/useRememberQueryParams";
-import useDebounce from "../../../hooks/useDebounce";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
 import AddIcon from "@mui/icons-material/Add";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -21,28 +19,35 @@ import ConfirmDialog from "../../../reusable-components/comfirm-dialog/ConfirmDi
 import RowMenu from "../../../reusable-components/row-menu/RowMenu";
 import RolesModal from "./RolesModal";
 import PermissionsDialog from "./PermissionsDialog";
-import "./Roles.scss";
+import useListPage from "../../../hooks/useListPage";
+import useArchiveRestore from "../../../hooks/useArchiveRestore";
 
 const Roles = () => {
-  const [page, setPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [sortBy, setSortBy] = useState(null);
-  const [sortOrder, setSortOrder] = useState("asc");
-  const [queryParams, setQueryParams, , resetAfterArchive, resetAfterRestore] =
-    useRememberQueryParams();
-  const showArchived = queryParams.status === "inactive";
-  const search = queryParams.search ?? "";
-  const debouncedSearch = useDebounce(search, 500);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [selectedId, setSelectedId] = useState(null);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [toArchive, setToArchive] = useState(null);
-  const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
-  const [toRestore, setToRestore] = useState(null);
+  const {
+    resetAfterArchive,
+    resetAfterRestore,
+    page,
+    setPage,
+    rowsPerPage,
+    sortBy,
+    sortOrder,
+    setQueryParams,
+    showArchived,
+    search,
+    debouncedSearch,
+    currentStatus,
+    handleSort,
+    handleRowsPerPage,
+    handleSearch,
+    modalOpen,
+    selectedId,
+    handleAdd,
+    handleRowClick,
+    handleClose,
+  } = useListPage();
+
   const [permsOpen, setPermsOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState(null);
-
-  const currentStatus = showArchived ? "inactive" : "active";
 
   const { data, isFetching, error } = useGetRolesQuery({
     status: currentStatus,
@@ -51,72 +56,27 @@ const Roles = () => {
     per_page: rowsPerPage,
   });
   const [archiveRole, { isLoading: isArchiving }] = useArchiveRoleMutation();
+  const {
+    confirmOpen,
+    setConfirmOpen,
+    toArchive,
+    setToArchive,
+    restoreConfirmOpen,
+    setRestoreConfirmOpen,
+    toRestore,
+    setToRestore,
+    handleArchiveClick,
+    handleConfirmArchive,
+    handleRestoreClick,
+    handleConfirmRestore,
+  } = useArchiveRestore(archiveRole, "Role", {
+    onArchived: resetAfterArchive,
+    onRestored: resetAfterRestore,
+  });
 
   const is404 = error?.status === 404;
   const tableData = data?.data?.data ?? [];
   const total = data?.data?.total ?? 0;
-
-  const handleSort = (key, order) => {
-    setSortBy(key);
-    setSortOrder(order);
-    setPage(1);
-  };
-  const handleRowsPerPage = (val) => {
-    setRowsPerPage(val);
-    setPage(1);
-  };
-  const handleSearch = (val) => {
-    setQueryParams({ search: val || null }, { retain: true });
-    setPage(1);
-  };
-
-  const handleRestoreClick = (row) => {
-    setToRestore(row);
-    setRestoreConfirmOpen(true);
-  };
-  const handleConfirmRestore = async () => {
-    try {
-      await archiveRole(toRestore.id).unwrap();
-      window.__snackbar__?.enqueueSnackbar("Role restored successfully.", {
-        variant: "success",
-      });
-      setRestoreConfirmOpen(false);
-      setToRestore(null);
-      resetAfterRestore();
-    } catch (err) {
-      console.error("Restore failed:", err);
-    }
-  };
-
-  const handleAdd = () => {
-    setSelectedId(null);
-    setModalOpen(true);
-  };
-  const handleRowClick = (row) => {
-    setSelectedId(row.id);
-    setModalOpen(true);
-  };
-  const handleClose = () => {
-    setModalOpen(false);
-    setSelectedId(null);
-  };
-  const handleArchiveClick = (row) => {
-    setToArchive(row);
-    setConfirmOpen(true);
-  };
-  const handleConfirmArchive = async () => {
-    try {
-      await archiveRole(toArchive.id).unwrap();
-      window.__snackbar__?.enqueueSnackbar("Role archived successfully.", {
-        variant: "success",
-      });
-      setConfirmOpen(false);
-      setToArchive(null);
-      resetAfterArchive();
-    } catch (err) {
-      console.error("Archive failed:", err);
-    }
-  };
 
   const handleViewPerms = (e, row) => {
     e.stopPropagation();

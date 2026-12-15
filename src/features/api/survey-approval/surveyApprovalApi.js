@@ -24,7 +24,9 @@ const surveyApprovalApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["SurveyApproval", "Badge"],
     }),
-    viewSignature: builder.query({
+    // Named viewSignatureImage on purpose: "viewSignature" already exists in
+    // qaChecklistApi on the same apiSlice, and a duplicate name gets ignored
+    viewSignatureImage: builder.query({
       query: (id) => ({
         url: `/quality_assurance/${id}/view_attachment`,
         method: "GET",
@@ -41,5 +43,5 @@ export const {
   useGetSurveyApprovalsQuery,
   useApproveSurveyMutation,
   useRejectSurveyMutation,
-  useViewSignatureQuery,
+  useViewSignatureImageQuery,
 } = surveyApprovalApi;

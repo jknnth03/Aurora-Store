@@ -30,7 +30,7 @@ const MONTHS = [
 const ViewField = ({ label, value }) => (
   <div className="sm__field">
     <div className="sm__input-wrap sm__input-wrap--disabled">
-      <label className="sm__label">{label}</label>
+      <label className="app-modal__label">{label}</label>
       <span className="sm__text-value">{value ?? "—"}</span>
     </div>
   </div>
@@ -80,7 +80,7 @@ const RejectConfirmDialog = ({ open, onClose, onConfirm, isRejecting }) => {
           <span>Reject Survey</span>
         </div>
         <IconButton
-          className="sm__close"
+          className="app-modal__close"
           onClick={handleClose}
           size="small"
           disabled={isRejecting}>
@@ -89,16 +89,16 @@ const RejectConfirmDialog = ({ open, onClose, onConfirm, isRejecting }) => {
       </div>
 
       <DialogContent className="sm__content">
-        <div className="sm__group">
-          <p className="sm__group-label">Confirmation</p>
+        <div className="app-modal__group">
+          <p className="app-modal__group-label">Confirmation</p>
           <p className="sm__confirm-text">
             Are you sure you want to reject this survey? Please provide your
             remarks below.
           </p>
         </div>
 
-        <div className="sm__group">
-          <p className="sm__group-label">
+        <div className="app-modal__group">
+          <p className="app-modal__group-label">
             Remarks <span className="sm__required">*</span>
           </p>
           <div className="sm__field sm__field--full">
@@ -243,15 +243,15 @@ const SurveyApprovalModal = ({ open, onClose, onActionSuccess, rowData }) => {
             <AssignmentTurnedInIcon className="sm__header-icon" />
             <span>Survey Details</span>
           </div>
-          <IconButton className="sm__close" onClick={onClose} size="small">
+          <IconButton className="app-modal__close" onClick={onClose} size="small">
             <CloseIcon fontSize="small" />
           </IconButton>
         </div>
 
         <DialogContent className="sm__content">
-          <div className="sm__group">
-            <p className="sm__group-label">Survey Information</p>
-            <div className="sm__stack">
+          <div className="app-modal__group">
+            <p className="app-modal__group-label">Survey Information</p>
+            <div className="app-modal__stack">
               <ViewField label="Checklist" value={displayedChecklistName} />
               <ViewField label="Store" value={displayedStore} />
               <ViewField label="Area" value={displayedArea} />
@@ -261,8 +261,8 @@ const SurveyApprovalModal = ({ open, onClose, onActionSuccess, rowData }) => {
             </div>
           </div>
 
-          <div className="sm__group">
-            <p className="sm__group-label">Approval Request Reason</p>
+          <div className="app-modal__group">
+            <p className="app-modal__group-label">Approval Request Reason</p>
             <ViewField label="Reason" value={approvalReason} />
           </div>
 

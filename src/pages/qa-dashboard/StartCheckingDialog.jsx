@@ -15,7 +15,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
-import AttachmentViewerDialog from "./AttachmentViewerDialog";
+import AttachmentViewerDialog from "./AttachmentviewerDialog";
 import GuidelineDialog from "./GuidelineDialog";
 import {
   useGetQaChecklistByIdQuery,
@@ -226,6 +226,12 @@ const StartCheckingDialog = ({
   const isPass = (compliance) =>
     compliance !== "" && compliance === maxScoreOption;
 
+  // TSQA rule: a 50 needs remarks (attachment stays optional); a 75 leaves
+  // both optional.
+  const REMARKS_REQUIRED_SCORE = 50;
+  const needsRemarks = (compliance) =>
+    compliance !== "" && Number(compliance) === REMARKS_REQUIRED_SCORE;
+
   const storeData = data?.data ?? null;
   const storeChecklist = storeData?.store_checklist?.[0] ?? null;
 
@@ -233,6 +239,24 @@ const StartCheckingDialog = ({
     useGetChecklistByIdQuery(checklistId, { skip: !checklistId || !open });
 
   const sections = checklistData?.data?.sections ?? [];
+
+  // Per-category grade saved with a submitted checklist (view mode only).
+  const snapshotSections =
+    viewData?.audit_trail?.[0]?.new_data?.checklist_snapshot?.sections ?? [];
+  const getCategoryGrade = (section) => {
+    const match =
+      snapshotSections.find((s) => s.id != null && s.id === section.id) ??
+      snapshotSections.find(
+        (s) => s.title != null && s.title === (section.title ?? section.name),
+      );
+    const grade = match?.grade;
+    if (!grade || grade.percentage == null) return null;
+    return {
+      earned: grade.earned_points ?? 0,
+      max: grade.max_points ?? 0,
+      percentage: parseFloat(grade.percentage).toFixed(2),
+    };
+  };
 
   const [answers, setAnswers] = useState({});
   const [others, setOthers] = useState({
@@ -249,6 +273,7 @@ const StartCheckingDialog = ({
   const [snackbar, setSnackbar] = useState({ open: false, message: "" });
 
   const intervalRef = useRef(null);
+  const contentRef = useRef(null);
   const getNow = () => new Date().toTimeString().slice(0, 5);
 
   useEffect(() => {
@@ -333,6 +358,7 @@ const StartCheckingDialog = ({
     setErrors((prev) => {
       const next = { ...prev };
       delete next[`compliance_${qId}`];
+      if (!needsRemarks(val)) delete next[`remarks_${qId}`];
       return next;
     });
   };
@@ -347,6 +373,12 @@ const StartCheckingDialog = ({
 
   const setRemarks = (qId, val) => {
     setAnswers((prev) => ({ ...prev, [qId]: { ...prev[qId], remarks: val } }));
+    if (val.trim())
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[`remarks_${qId}`];
+        return next;
+      });
   };
 
   const setAttachments = (qId, files) =>
@@ -363,6 +395,8 @@ const StartCheckingDialog = ({
         const ans = answers[q.id] ?? {};
         const compliance = ans.compliance ?? "";
         if (!compliance) newErrors[`compliance_${q.id}`] = "Required";
+        else if (needsRemarks(compliance) && !ans.remarks?.trim())
+          newErrors[`remarks_${q.id}`] = `Remarks are required for a ${compliance}`;
       });
     });
 
@@ -450,8 +484,21 @@ const StartCheckingDialog = ({
     return formData;
   };
 
+  const scrollToFirstError = () => {
+    // Wait for the error styles to render, then bring the topmost one into view.
+    requestAnimationFrame(() => {
+      const firstError = contentRef.current?.querySelector(
+        ".scd__radio-box--error, .scd__textarea-input--error",
+      );
+      firstError?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  };
+
   const handleSubmit = async () => {
-    if (!validate()) return;
+    if (!validate()) {
+      scrollToFirstError();
+      return;
+    }
     const formData = buildFormData();
     try {
       if (isReSurvey) {
@@ -489,16 +536,16 @@ const StartCheckingDialog = ({
           className: `scd__paper${isViewMode ? " scd__paper--view" : ""}`,
         }}>
         <div className="scd__header">
-          <div className="scd__header-title">
-            <ChecklistIcon className="scd__header-icon" />
+          <div className="app-modal__header-title">
+            <ChecklistIcon className="app-modal__header-icon" />
             <span>{isViewMode ? "View Checklist" : "Start Checking"}</span>
           </div>
-          <IconButton size="small" className="scd__close" onClick={handleClose}>
+          <IconButton size="small" className="app-modal__close" onClick={handleClose}>
             <CloseIcon fontSize="small" />
           </IconButton>
         </div>
 
-        <DialogContent className="scd__content">
+        <DialogContent className="scd__content" ref={contentRef}>
           {isFetching ? (
             <SkeletonBlock />
           ) : !storeData ? (
@@ -537,15 +584,40 @@ const StartCheckingDialog = ({
                   ) : sections.length === 0 ? (
                     <em className="scd__empty">No questions found.</em>
                   ) : (
-                    sections.map((section) => (
+                    sections.map((section) => {
+                      const categoryGrade = isViewMode
+                        ? getCategoryGrade(section)
+                        : null;
+                      // Category weight from the checklist setup ("Category Grade").
+                      const rawWeight =
+                        section.percentage ?? section.score_grade;
+                      const categoryWeight =
+                        !isViewMode &&
+                        rawWeight != null &&
+                        rawWeight !== "" &&
+                        !Number.isNaN(Number(rawWeight))
+                          ? Number(rawWeight)
+                          : null;
+                      return (
                       <div className="scd__section" key={section.id}>
                         <div className="scd__section-header">
                           <span className="scd__section-title">
                             {section.name ??
                               section.title ??
                               section.section_name ??
-                              "Section"}
+                              "Category"}
                           </span>
+                          {categoryGrade && (
+                            <span className="scd__section-grade">
+                              {categoryGrade.earned} / {categoryGrade.max} (
+                              {categoryGrade.percentage}%)
+                            </span>
+                          )}
+                          {categoryWeight != null && (
+                            <span className="scd__section-grade">
+                              {categoryWeight}%
+                            </span>
+                          )}
                         </div>
                         <div className="scd__table-scroll">
                           <table className="scd__table">
@@ -604,7 +676,7 @@ const StartCheckingDialog = ({
                                     </td>
                                     <td className="scd__td scd__td--remarks">
                                       <span className="scd__setall-hint">
-                                        Applies to all items in this section
+                                        Applies to all items in this category
                                       </span>
                                     </td>
                                     <td className="scd__td scd__td--attachment" />
@@ -618,6 +690,9 @@ const StartCheckingDialog = ({
                                 const pass = isPass(compliance);
                                 const complianceError =
                                   errors[`compliance_${q.id}`];
+                                const remarksRequired =
+                                  !isViewMode && needsRemarks(compliance);
+                                const remarksError = errors[`remarks_${q.id}`];
 
                                 return (
                                   <tr key={q.id} className="scd__tr">
@@ -665,9 +740,13 @@ const StartCheckingDialog = ({
                                     </td>
                                     <td className="scd__td scd__td--remarks">
                                       <textarea
-                                        className={`scd__textarea-input${isViewMode || pass ? " scd__textarea-input--readonly" : ""}`}
+                                        className={`scd__textarea-input${isViewMode || pass ? " scd__textarea-input--readonly" : ""}${remarksError ? " scd__textarea-input--error" : ""}`}
                                         placeholder={
-                                          pass ? "N/A" : "Enter your response"
+                                          pass
+                                            ? "N/A"
+                                            : remarksRequired
+                                              ? "Required: enter your remarks"
+                                              : "Enter your response"
                                         }
                                         value={answers[q.id]?.remarks ?? ""}
                                         onChange={(e) =>
@@ -678,6 +757,11 @@ const StartCheckingDialog = ({
                                         rows={2}
                                         readOnly={isViewMode || pass}
                                       />
+                                      {remarksError && (
+                                        <span className="scd__field-error">
+                                          {remarksError}
+                                        </span>
+                                      )}
                                     </td>
                                     <td className="scd__td scd__td--attachment">
                                       <AttachmentCell
@@ -699,7 +783,8 @@ const StartCheckingDialog = ({
                           </table>
                         </div>
                       </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               )}
