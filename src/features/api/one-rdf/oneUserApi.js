@@ -6,18 +6,18 @@ const extendedApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     createOneUser: builder.mutation({
       query: (body) => ({
-        url: "one-rdf/user-sync",
+        url: "sync_to_one_rdf/one_rdf_user",
         method: "POST",
-        headers: { api_key: ONE_RDF_API_KEY },
+        headers: { "API-Key": ONE_RDF_API_KEY },
         body,
       }),
       invalidatesTags: [{ type: "OneUser", id: "LIST" }],
     }),
 
     getOneUsers: builder.query({
-      // added `syncing` (synced | unsynced) so it is actually sent to the API
+      // syncing: "for_syncing" or "synced"
       query: ({ status, syncing, sorts, search, page, per_page } = {}) => ({
-        url: "one-rdf/users",
+        url: "one_rdf_user/display",
         method: "GET",
         headers: { api_key: ONE_RDF_API_KEY },
         params: { status, syncing, sorts, search, page, per_page },

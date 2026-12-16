@@ -5,7 +5,10 @@ import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
 import PageContainer from "../../../reusable-components/page-container/PageContainer";
 import UniversalTable from "../../../reusable-components/universal-table/UniversalTable";
 import TablePagination from "../../../reusable-components/table-pagination/TablePagination";
-import { TableSearchField } from "../../../reusable-components/table-search/TableSearch";
+import {
+  TableDropdownField,
+  TableSearchField,
+} from "../../../reusable-components/table-search/TableSearch";
 import {
   useGetOneUsersQuery,
   useResetOneUserPasswordMutation,
@@ -18,8 +21,13 @@ import "./OneUser.scss";
 
 const SYNCING = {
   SYNCED: "synced",
-  UNSYNCED: "unsynced",
+  FOR_SYNCING: "for_syncing",
 };
+
+const SYNCING_OPTIONS = [
+  { value: SYNCING.FOR_SYNCING, label: "For Syncing" },
+  { value: SYNCING.SYNCED, label: "Synced" },
+];
 
 const COLUMNS = [
   {
@@ -60,8 +68,8 @@ const OneUser = () => {
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [queryParams, setQueryParams] = useRememberQueryParams();
-  const showUnsynced = queryParams.syncing === SYNCING.UNSYNCED;
-  const currentSyncing = showUnsynced ? SYNCING.UNSYNCED : SYNCING.SYNCED;
+  const showSynced = queryParams.syncing === SYNCING.SYNCED;
+  const currentSyncing = showSynced ? SYNCING.SYNCED : SYNCING.FOR_SYNCING;
   const search = queryParams.search ?? "";
   const debouncedSearch = useDebounce(search, 500);
   const [modalOpen, setModalOpen] = useState(false);
@@ -99,8 +107,17 @@ const OneUser = () => {
     setPage(1);
   };
 
+  // For Syncing is the default, so it is not kept in the URL.
+  const handleSyncingChange = (val) => {
+    setQueryParams(
+      { syncing: val === SYNCING.SYNCED ? val : null },
+      { retain: true },
+    );
+    setPage(1);
+  };
+
   const handleRowClick = (row) => {
-    if (showUnsynced) {
+    if (!showSynced) {
       setPrefillData(buildPrefill(row));
       setSyncModalOpen(true);
       return;
@@ -149,11 +166,19 @@ const OneUser = () => {
         title="One User"
         titleIcon={<PeopleAltIcon />}
         actions={
-          <TableSearchField
-            value={search}
-            onChange={handleSearch}
-            placeholder="Search users..."
-          />
+          <>
+            <TableDropdownField
+              value={showSynced ? SYNCING.SYNCED : null}
+              onChange={handleSyncingChange}
+              options={SYNCING_OPTIONS}
+              placeholder="For Syncing"
+            />
+            <TableSearchField
+              value={search}
+              onChange={handleSearch}
+              placeholder="Search users..."
+            />
+          </>
         }
         pagination={
           <TablePagination
@@ -170,14 +195,14 @@ const OneUser = () => {
           isLoading={isFetching}
           onRowClick={handleRowClick}
           actions={
-            showUnsynced
-              ? undefined
-              : (row) => (
+            showSynced
+              ? (row) => (
                   <RowMenu
                     hideArchive
                     onResetPassword={() => handleResetPasswordClick(row)}
                   />
                 )
+              : undefined
           }
         />
       </PageContainer>

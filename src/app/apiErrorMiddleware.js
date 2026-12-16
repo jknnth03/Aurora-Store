@@ -4,6 +4,10 @@ import { setLoggingOut } from "./authSlice";
 // Requests where a 401 means "wrong credentials", not "session expired".
 const AUTH_ENDPOINTS = ["login", "logout"];
 
+// A 401 for a missing or wrong API key says nothing about the user's session.
+const isApiKeyError = (payload) =>
+  /api[\s_-]?key/i.test(payload?.data?.errors?.[0]?.detail ?? "");
+
 export const apiErrorMiddleware = (api) => (next) => (action) => {
   if (isRejectedWithValue(action)) {
     const { enqueueSnackbar } = window.__snackbar__ || {};
@@ -11,7 +15,11 @@ export const apiErrorMiddleware = (api) => (next) => (action) => {
 
     // Session expired / token rejected: run the normal logout flow once
     // (LogoutHandler clears the token and sends the user to /login).
-    if (status === 401 && !AUTH_ENDPOINTS.includes(action.meta?.arg?.endpointName)) {
+    if (
+      status === 401 &&
+      !AUTH_ENDPOINTS.includes(action.meta?.arg?.endpointName) &&
+      !isApiKeyError(action.payload)
+    ) {
       const { token, isLoggingOut } = api.getState().auth;
       if (token && !isLoggingOut) {
         enqueueSnackbar?.("Your session has expired. Please log in again.", {
