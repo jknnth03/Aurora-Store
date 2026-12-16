@@ -4,6 +4,7 @@ import IconButton from "@mui/material/IconButton";
 import CloseIcon from "@mui/icons-material/Close";
 import ChecklistIcon from "@mui/icons-material/Checklist";
 import { useGetChecklistByIdQuery } from "../../../features/api/masterlist/checklistApi";
+import { getQuestionRows } from "../../../utils/checklistQuestions";
 import "./CheckList.scss";
 
 const SkeletonBlock = () => (
@@ -22,22 +23,6 @@ const SkeletonBlock = () => (
     ))}
   </div>
 );
-
-// One row per scored item. A question with sub questions is only a heading.
-const getRows = (questions) =>
-  (questions ?? []).flatMap((q, qIdx) => {
-    const subs = q.sub_questions ?? [];
-    const row = { ...q, key: `q${q.id ?? qIdx}`, number: `${qIdx + 1}` };
-    if (subs.length === 0) return [row];
-    return [
-      { ...row, isHeading: true },
-      ...subs.map((sub, subIdx) => ({
-        ...sub,
-        key: `s${sub.id ?? `${qIdx}_${subIdx}`}`,
-        number: `${qIdx + 1}.${subIdx + 1}`,
-      })),
-    ];
-  });
 
 const CheckListViewDialog = ({ open, onClose, selectedId }) => {
   const { data, isFetching } = useGetChecklistByIdQuery(selectedId, {
@@ -118,7 +103,7 @@ const CheckListViewDialog = ({ open, onClose, selectedId }) => {
                             </tr>
                           </thead>
                           <tbody>
-                            {getRows(sec.questions).map((q) =>
+                            {getQuestionRows(sec.questions).map((q) =>
                               q.isHeading ? (
                                 <tr key={q.key} className="clv__tr">
                                   <td className="clv__td clv__td--category">

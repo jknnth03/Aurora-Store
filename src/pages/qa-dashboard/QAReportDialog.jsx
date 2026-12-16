@@ -16,6 +16,7 @@ import Skeleton from "@mui/material/Skeleton";
 import SignatureDialog from "./SignatureDialog";
 import AttachmentViewerDialog from "./AttachmentviewerDialog";
 import ViewSignatureDialog from "./ViewSignatureDialog";
+import { getScoredQuestions } from "../../utils/checklistQuestions";
 import "./QAReportDialog.scss";
 import { useAddSignatureMutation } from "../../features/api/qa-checklist/qaChecklistApi";
 import { useViewSignatureImageQuery } from "../../features/api/survey-approval/surveyApprovalApi";
@@ -218,7 +219,7 @@ const QAReportDialog = ({
     : "—";
 
   const remarks = (snapshot?.sections ?? []).flatMap((sec) =>
-    (sec.questions ?? [])
+    getScoredQuestions(sec.questions)
       .filter((q) => q.response?.remarks)
       .map((q) => ({
         section: sec.title,
@@ -230,7 +231,7 @@ const QAReportDialog = ({
 
   // response.attachment comes as an array of files (older records may have a single object)
   const attachments = (snapshot?.sections ?? []).flatMap((sec) =>
-    (sec.questions ?? []).flatMap((q) => {
+    getScoredQuestions(sec.questions).flatMap((q) => {
       const raw = q.response?.attachment;
       const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
       return list

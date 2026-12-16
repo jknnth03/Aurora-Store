@@ -38,6 +38,10 @@ import {
   saveDraft,
   removeDraft,
 } from "../../utils/checklistDraft";
+import {
+  getQuestionRows,
+  getScoredQuestions,
+} from "../../utils/checklistQuestions";
 import "./StartCheckingDialog.scss";
 
 const EMPTY_OTHERS = {
@@ -277,7 +281,9 @@ const StartCheckingDialog = ({
   // A finished week keeps the scores it was answered with, so a later change
   // in Score Rating doesn't change how it looks.
   const savedQuestions = new Map(
-    snapshotSections.flatMap((s) => s.questions ?? []).map((q) => [q.id, q]),
+    snapshotSections
+      .flatMap((s) => getScoredQuestions(s.questions))
+      .map((q) => [q.id, q]),
   );
   const getQuestionOptions = (questionId) => {
     const saved = isViewMode ? savedQuestions.get(questionId) : null;
@@ -289,6 +295,20 @@ const StartCheckingDialog = ({
       .sort((a, b) => Number(b) - Number(a))
       .map((text) => ({ id: text, option_text: text }));
   };
+
+  // A finished week also keeps its questions as they were answered, even if
+  // sub questions were added or removed later.
+  const getRows = (section) =>
+    getQuestionRows(
+      section.questions.map((q) => {
+        const saved = isViewMode
+          ? snapshotSections
+              .flatMap((s) => s.questions ?? [])
+              .find((item) => item.id === q.id)
+          : null;
+        return saved ? { ...q, sub_questions: saved.sub_questions } : q;
+      }),
+    );
 
   const getCategoryGrade = (section) => {
     const match =
@@ -363,7 +383,7 @@ const StartCheckingDialog = ({
 
       const rebuiltAnswers = {};
       snapshot?.sections?.forEach((section) => {
-        section?.questions?.forEach((q) => {
+        getScoredQuestions(section?.questions).forEach((q) => {
           if (q.response) {
             const rawAttachments =
               q.response.attachments ?? q.response.attachment ?? null;
@@ -493,12 +513,16 @@ const StartCheckingDialog = ({
   };
 
   const handleSetAll = (section, optionText) => {
-    section.questions.forEach((q) => setCompliance(q.id, optionText));
+    getScoredQuestions(section.questions).forEach((q) =>
+      setCompliance(q.id, optionText),
+    );
   };
 
   const isSetAllChecked = (section, optionText) =>
     section.questions.length > 0 &&
-    section.questions.every((q) => answers[q.id]?.compliance === optionText);
+    getScoredQuestions(section.questions).every(
+      (q) => answers[q.id]?.compliance === optionText,
+    );
 
   const setRemarks = (qId, val) => {
     setAnswers((prev) => ({ ...prev, [qId]: { ...prev[qId], remarks: val } }));
@@ -531,7 +555,7 @@ const StartCheckingDialog = ({
     const newErrors = {};
 
     sections.forEach((section) => {
-      section.questions.forEach((q) => {
+      getScoredQuestions(section.questions).forEach((q) => {
         const ans = answers[q.id] ?? {};
         const compliance = ans.compliance ?? "";
         if (!getRatingId(compliance)) newErrors[`compliance_${q.id}`] = "Required";
@@ -625,7 +649,7 @@ const StartCheckingDialog = ({
 
     let rIdx = 0;
     sections.forEach((section) => {
-      section.questions.forEach((q) => {
+      getScoredQuestions(section.questions).forEach((q) => {
         const ans = answers[q.id] ?? {};
         formData.append(`responses[${rIdx}][section_id]`, section.id);
         formData.append(`responses[${rIdx}][question_id]`, q.id);
@@ -634,7 +658,10 @@ const StartCheckingDialog = ({
           q.order_index,
         );
         formData.append(`responses[${rIdx}][question_text]`, q.question_text);
-        formData.append(`responses[${rIdx}][question_type]`, q.question_type);
+        formData.append(
+          `responses[${rIdx}][question_type]`,
+          q.question_type ?? "multiple_choice",
+        );
         formData.append(`responses[${rIdx}][answer]`, getRatingId(ans.compliance));
         formData.append(
           `responses[${rIdx}][answer_text]`,
@@ -918,7 +945,18 @@ const StartCheckingDialog = ({
                                 )}
                             </thead>
                             <tbody>
-                              {section.questions.map((q, qIdx) => {
+                              {getRows(section).map((q) => {
+                                if (q.isHeading)
+                                  return (
+                                    <tr key={q.key} className="scd__tr">
+                                      <td
+                                        className="scd__td scd__td--heading"
+                                        colSpan={4}>
+                                        {q.number}. {q.question_text}
+                                      </td>
+                                    </tr>
+                                  );
+
                                 const compliance =
                                   answers[q.id]?.compliance ?? "";
                                 const questionOptions = getQuestionOptions(q.id);
@@ -933,9 +971,9 @@ const StartCheckingDialog = ({
                                 const remarksError = errors[`remarks_${q.id}`];
 
                                 return (
-                                  <tr key={q.id} className="scd__tr">
+                                  <tr key={q.key} className="scd__tr">
                                     <td className="scd__td scd__td--item">
-                                      {qIdx + 1}. {q.question_text}
+                                      {q.number}. {q.question_text}
                                     </td>
                                     <td className="scd__td scd__td--compliance">
                                       <div
