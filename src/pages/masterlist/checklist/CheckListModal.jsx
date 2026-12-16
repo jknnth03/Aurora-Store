@@ -66,7 +66,10 @@ const defaultQuestion = (order_index = 1) => ({
   question_type: "multiple_choice",
   order_index,
   options: [],
+  sub_questions: [],
 });
+
+const defaultSubQuestion = () => ({ question_text: "", options: [] });
 
 const defaultSection = (order_index = 1) => ({
   title: "",
@@ -80,6 +83,10 @@ const optionSchema = yup.object({
   order_index: yup.number(),
 });
 
+const subQuestionSchema = yup.object({
+  question_text: yup.string().trim().required("Sub question is required"),
+});
+
 const questionSchema = yup.object({
   question_text: yup.string().required("Question is required"),
   question_type: yup.string().required(),
@@ -89,6 +96,7 @@ const questionSchema = yup.object({
     then: (s) => s.of(optionSchema).min(1, "At least one option is required"),
     otherwise: (s) => s.nullable(),
   }),
+  sub_questions: yup.array().of(subQuestionSchema),
 });
 
 const sectionSchema = yup.object({
@@ -122,6 +130,19 @@ const schema = yup.object({
       },
     ),
 });
+
+// Saved ids are kept as record_id, because useFieldArray uses "id" itself.
+const mapOptions = (options) =>
+  (options ?? []).map((o, oi) => ({
+    record_id: o.id,
+    option_text: o.option_text ?? "",
+    order_index: o.order_index ?? oi + 1,
+    score_rating: o.score_rating_id ?? null,
+  }));
+
+// The API updates items sent with an id and creates those without one.
+const withId = (recordId, item) =>
+  recordId != null ? { id: recordId, ...item } : item;
 
 const SkeletonLoader = () => (
   <div className="clm__skeleton-wrap">
@@ -323,6 +344,90 @@ const OptionsEditor = ({
   );
 };
 
+const SubQuestionsEditor = ({
+  register,
+  errors,
+  sIdx,
+  qIdx,
+  fields,
+  append,
+  remove,
+  disabled,
+  ratings,
+}) => {
+  const errList =
+    errors?.sections?.[sIdx]?.questions?.[qIdx]?.sub_questions ?? [];
+
+  if (disabled && fields.length === 0) return null;
+
+  return (
+    <div className="clm__subs">
+      {fields.length > 0 && (
+        <p className="clm__options-label">
+          Sub Questions
+          {ratings.length > 0 &&
+            ` (each scored ${ratings.map((r) => r.score).join(" / ")})`}
+        </p>
+      )}
+      {fields.map((sub, subIdx) => {
+        const error = errList[subIdx]?.question_text;
+        return (
+          <div key={sub.id}>
+            <div className="clm__option-row">
+              <div className="clm__option-inputs">
+                <div
+                  className={`clm__input-wrap clm__input-wrap--sm${error ? " clm__input-wrap--error" : ""}${disabled ? " clm__input-wrap--disabled" : ""}`}>
+                  <label className="clm__label">
+                    Sub Question {qIdx + 1}.{subIdx + 1}
+                    {!disabled && (
+                      <span className="app-modal__required"> *</span>
+                    )}
+                  </label>
+                  <input
+                    type="text"
+                    {...register(
+                      `sections.${sIdx}.questions.${qIdx}.sub_questions.${subIdx}.question_text`,
+                    )}
+                    autoComplete="off"
+                    placeholder="Enter sub question text"
+                    readOnly={disabled}
+                  />
+                </div>
+              </div>
+              {!disabled && (
+                <Tooltip title="Remove sub question">
+                  <IconButton
+                    size="small"
+                    aria-label="Remove sub question"
+                    className="clm__icon-btn clm__icon-btn--danger"
+                    onClick={() => remove(subIdx)}>
+                    <DeleteOutlineIcon sx={{ fontSize: "16px" }} />
+                  </IconButton>
+                </Tooltip>
+              )}
+            </div>
+            {error && (
+              <p className="app-modal__error">
+                <ReportProblemIcon />
+                {error.message}
+              </p>
+            )}
+          </div>
+        );
+      })}
+      {!disabled && (
+        <button
+          type="button"
+          className="clm__add-btn clm__add-btn--option"
+          onClick={() => append(defaultSubQuestion())}>
+          <AddIcon sx={{ fontSize: "14px" }} />
+          Add Sub Question
+        </button>
+      )}
+    </div>
+  );
+};
+
 const QuestionCard = ({
   control,
   register,
@@ -335,6 +440,16 @@ const QuestionCard = ({
   ratingsLoading,
 }) => {
   const errQ = errors?.sections?.[sIdx]?.questions?.[qIdx];
+  const {
+    fields: subFields,
+    append: appendSub,
+    remove: removeSub,
+  } = useFieldArray({
+    control,
+    name: `sections.${sIdx}.questions.${qIdx}.sub_questions`,
+  });
+  // The sub questions are scored instead of the question itself.
+  const hasSubQuestions = subFields.length > 0;
 
   return (
     <div className="clm__question-card">
@@ -356,7 +471,8 @@ const QuestionCard = ({
         <div
           className={`clm__input-wrap${errQ?.question_text ? " clm__input-wrap--error" : ""}${disabled ? " clm__input-wrap--disabled" : ""}`}>
           <label className="clm__label">
-            Question{!disabled && <span className="app-modal__required"> *</span>}
+            Question
+            {!disabled && <span className="app-modal__required"> *</span>}
           </label>
           {disabled ? (
             <input
@@ -397,22 +513,36 @@ const QuestionCard = ({
           )}
         />
 
-        <Controller
-          control={control}
-          name={`sections.${sIdx}.questions.${qIdx}.question_type`}
-          render={({ field: { value: qType } }) => (
-            <OptionsEditor
-              control={control}
-              register={register}
-              errors={errors}
-              sIdx={sIdx}
-              qIdx={qIdx}
-              qType={qType}
-              disabled={disabled}
-              ratings={ratings}
-              ratingsLoading={ratingsLoading}
-            />
-          )}
+        {!hasSubQuestions && (
+          <Controller
+            control={control}
+            name={`sections.${sIdx}.questions.${qIdx}.question_type`}
+            render={({ field: { value: qType } }) => (
+              <OptionsEditor
+                control={control}
+                register={register}
+                errors={errors}
+                sIdx={sIdx}
+                qIdx={qIdx}
+                qType={qType}
+                disabled={disabled}
+                ratings={ratings}
+                ratingsLoading={ratingsLoading}
+              />
+            )}
+          />
+        )}
+
+        <SubQuestionsEditor
+          register={register}
+          errors={errors}
+          sIdx={sIdx}
+          qIdx={qIdx}
+          fields={subFields}
+          append={appendSub}
+          remove={removeSub}
+          disabled={disabled}
+          ratings={ratings}
         />
       </div>
     </div>
@@ -661,18 +791,21 @@ const CheckListModal = ({ open, onClose, selectedId = null }) => {
         sections: (rowData.sections ?? []).map((sec, si) => {
           const grade = sec.percentage ?? sec.score_grade;
           return {
+            record_id: sec.id,
             title: sec.title ?? "",
             order_index: sec.order_index ?? si + 1,
             percentage:
               grade !== undefined && grade !== null ? String(grade) : "",
             questions: (sec.questions ?? []).map((q, qi) => ({
+              record_id: q.id,
               question_text: q.question_text ?? "",
               question_type: q.question_type ?? "multiple_choice",
               order_index: q.order_index ?? qi + 1,
-              options: (q.options ?? []).map((o, oi) => ({
-                option_text: o.option_text ?? "",
-                order_index: o.order_index ?? oi + 1,
-                score_rating: o.score_rating_id ?? null,
+              options: mapOptions(q.options),
+              sub_questions: (q.sub_questions ?? []).map((sub) => ({
+                record_id: sub.id,
+                question_text: sub.question_text ?? "",
+                options: mapOptions(sub.options),
               })),
             })),
           };
@@ -685,33 +818,53 @@ const CheckListModal = ({ open, onClose, selectedId = null }) => {
   const buildPayload = (form) => {
     console.log("[CheckListModal] form values", form);
 
+    const ratingOptions = (savedOptions) =>
+      ratings.map((r, oi) => {
+        const saved = (savedOptions ?? []).find(
+          (o) => o.option_text === String(r.score),
+        );
+        return withId(saved?.record_id, {
+          option_text: String(r.score),
+          order_index: oi + 1,
+          score_rating: r.id,
+        });
+      });
+
     return {
       name: form.name,
-      sections: form.sections.map((sec, si) => ({
-        title: sec.title,
-        order_index: si + 1,
-        percentage: Number(sec.percentage),
-        questions: sec.questions.map((q, qi) => {
-          const base = {
-            question_text: q.question_text,
-            question_type: q.question_type,
-            order_index: qi + 1,
-          };
-          if (q.question_type === "multiple_choice") {
-            base.options = ratings.map((r, oi) => ({
-              option_text: String(r.score),
-              order_index: oi + 1,
-              score_rating: r.id,
-            }));
-          } else if (q.question_type === "checkboxes") {
-            base.options = (q.options ?? []).map((o, oi) => ({
-              option_text: o.option_text,
-              order_index: oi + 1,
-            }));
-          }
-          return base;
+      sections: form.sections.map((sec, si) =>
+        withId(sec.record_id, {
+          title: sec.title,
+          order_index: si + 1,
+          percentage: Number(sec.percentage),
+          questions: sec.questions.map((q, qi) => {
+            const base = {
+              question_text: q.question_text,
+              question_type: q.question_type,
+              order_index: qi + 1,
+            };
+            if (q.sub_questions?.length > 0) {
+              base.sub_questions = q.sub_questions.map((sub, subIdx) =>
+                withId(sub.record_id, {
+                  question_text: sub.question_text.trim(),
+                  order_index: subIdx + 1,
+                  options: ratingOptions(sub.options),
+                }),
+              );
+            } else if (q.question_type === "multiple_choice") {
+              base.options = ratingOptions(q.options);
+            } else if (q.question_type === "checkboxes") {
+              base.options = (q.options ?? []).map((o, oi) =>
+                withId(o.record_id, {
+                  option_text: o.option_text,
+                  order_index: oi + 1,
+                }),
+              );
+            }
+            return withId(q.record_id, base);
+          }),
         }),
-      })),
+      ),
     };
   };
 

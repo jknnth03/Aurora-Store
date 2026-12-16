@@ -22,7 +22,9 @@ import { useGetAreasQuery } from "../../features/api/masterlist/areaApi";
 import {
   useGetGradeRulesQuery,
   useGetAllowableDaysQuery,
+  useGetAdvanceAuditSettingsQuery,
 } from "../../features/api/masterlist/ChecklistsettingsApi";
+import { countCompletedWeeks, isAdvanceMonth } from "../../utils/advanceAudit";
 import "./QADashboard.scss";
 
 const MONTHS = [
@@ -40,9 +42,7 @@ const MONTHS = [
   "December",
 ];
 
-const COMPLETED_STATUSES = ["completed", "done", "skipped"];
-
-const getStoreStatus = (row, month, year, allowableDays) => {
+const getStoreStatus = (row, month, year, allowableDays, advanceSetting) => {
   const storeChecklist = row.store_checklist ?? [];
 
   if (storeChecklist.length === 0) return "checklist_not_yet_created";
@@ -63,7 +63,11 @@ const getStoreStatus = (row, month, year, allowableDays) => {
   const isFutureMonth =
     year > currentYear || (year === currentYear && month > currentMonth);
 
-  if (isFutureMonth) return "upcoming";
+  if (
+    isFutureMonth &&
+    (!isAdvanceMonth(advanceSetting, month, year) || !sc?.weekly_record?.length)
+  )
+    return "upcoming";
 
   if (sc?.has_previous_overdue === true) {
     return "previous_month_incomplete";
@@ -71,9 +75,7 @@ const getStoreStatus = (row, month, year, allowableDays) => {
 
   const weeklyRecord = sc?.weekly_record ?? [];
 
-  const completedWeeks = weeklyRecord.filter((w) =>
-    COMPLETED_STATUSES.includes(w.status?.toLowerCase()),
-  ).length;
+  const completedWeeks = countCompletedWeeks(weeklyRecord);
 
   if (completedWeeks >= 4) {
     return "done";
@@ -104,11 +106,7 @@ const getCompletedWeeks = (row) => {
 
   const records = sc?.weekly_record ?? [];
 
-  const completedCount = records.filter((w) =>
-    COMPLETED_STATUSES.includes(w.status?.toLowerCase()),
-  ).length;
-
-  return completedCount;
+  return countCompletedWeeks(records);
 };
 
 const SNACKBAR_MESSAGES = {
@@ -117,7 +115,7 @@ const SNACKBAR_MESSAGES = {
   upcoming: "This month is not yet available.",
 };
 
-const columns = (month, year, allowableDays) => [
+const columns = (month, year, allowableDays, advanceSetting) => [
   {
     key: "store",
     label: "Store",
@@ -170,7 +168,13 @@ const columns = (month, year, allowableDays) => [
     label: "Status",
     sortable: false,
     render: (_, row) => {
-      const status = getStoreStatus(row, month, year, allowableDays);
+      const status = getStoreStatus(
+        row,
+        month,
+        year,
+        allowableDays,
+        advanceSetting,
+      );
       return <StatusChip status={status} />;
     },
   },
@@ -221,6 +225,8 @@ const QADashboard = () => {
 
   const { data: gradeRulesData } = useGetGradeRulesQuery();
   const { data: allowableDaysData } = useGetAllowableDaysQuery();
+  const { data: advanceData } = useGetAdvanceAuditSettingsQuery();
+  const advanceSetting = advanceData?.data ?? null;
 
   const [triggerExportAreaMonthlyReport, { isFetching: isExporting }] =
     useLazyExportAreaMonthlyReportQuery();
@@ -293,9 +299,18 @@ const QADashboard = () => {
   };
 
   const handleRowClick = (row) => {
-    const status = getStoreStatus(row, month, year, allowableDays);
+    const status = getStoreStatus(
+      row,
+      month,
+      year,
+      allowableDays,
+      advanceSetting,
+    );
+    // The dialog checks if this store finished the month before.
+    const canOpenUpcoming =
+      status === "upcoming" && isAdvanceMonth(advanceSetting, month, year);
 
-    if (SNACKBAR_MESSAGES[status]) {
+    if (SNACKBAR_MESSAGES[status] && !canOpenUpcoming) {
       setSnackbar({
         open: true,
         message: SNACKBAR_MESSAGES[status],
@@ -442,7 +457,7 @@ const QADashboard = () => {
           />
         }>
         <QADashboardTable
-          columns={columns(month, year, allowableDays)}
+          columns={columns(month, year, allowableDays, advanceSetting)}
           data={tableData}
           isLoading={isFetching}
           sortBy={sortBy}
@@ -459,6 +474,7 @@ const QADashboard = () => {
         year={year}
         capPercentage={capPercentage}
         allowableDays={allowableDays}
+        advanceSetting={advanceSetting}
         onClose={handleCloseModal}
       />
 

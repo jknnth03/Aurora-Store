@@ -4,6 +4,9 @@ import { setLoggingOut } from "./authSlice";
 // Requests where a 401 means "wrong credentials", not "session expired".
 const AUTH_ENDPOINTS = ["login", "logout"];
 
+// Not on every server yet. Pages hide the feature when it is missing.
+const OPTIONAL_ENDPOINTS = ["getAdvanceAuditSettings"];
+
 // A 401 for a missing or wrong API key says nothing about the user's session.
 const isApiKeyError = (payload) =>
   /api[\s_-]?key/i.test(payload?.data?.errors?.[0]?.detail ?? "");
@@ -35,6 +38,12 @@ export const apiErrorMiddleware = (api) => (next) => (action) => {
     const errors = action.payload?.data?.errors;
 
     if (status === 422) return next(action);
+
+    if (
+      status === 404 &&
+      OPTIONAL_ENDPOINTS.includes(action.meta?.arg?.endpointName)
+    )
+      return next(action);
 
     const message =
       errors?.[0]?.detail ||

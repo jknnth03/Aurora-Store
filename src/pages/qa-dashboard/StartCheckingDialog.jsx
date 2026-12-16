@@ -6,6 +6,8 @@ import IconButton from "@mui/material/IconButton";
 import Button from "@mui/material/Button";
 import Tooltip from "@mui/material/Tooltip";
 import Snackbar from "@mui/material/Snackbar";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
 import MuiAlert from "@mui/material/Alert";
 import CloseIcon from "@mui/icons-material/Close";
 import ChecklistIcon from "@mui/icons-material/Checklist";
@@ -17,6 +19,8 @@ import MenuBookIcon from "@mui/icons-material/MenuBook";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 import AttachmentViewerDialog from "./AttachmentviewerDialog";
 import GuidelineDialog from "./GuidelineDialog";
+import ExpiredCondemnedTab from "./ExpiredCondemnedTab";
+import { getSavedItems, hasItemType, validateItems } from "./expiredCondemned";
 import {
   useGetQaChecklistByIdQuery,
   useAnswerChecklistMutation,
@@ -40,8 +44,8 @@ const EMPTY_OTHERS = {
   start_time: "",
   end_time: "",
   store_visit: "",
-  expired: "",
-  condemned: "",
+  expired_condemned: [],
+  no_expired_condemned: false,
   staff_on_duty: "",
   good_points: "",
   notes: "",
@@ -264,6 +268,12 @@ const StartCheckingDialog = ({
   const snapshotSections =
     viewData?.audit_trail?.[0]?.new_data?.checklist_snapshot?.sections ?? [];
 
+  const savedMeta = viewData?.audit_trail?.[0]?.new_data?.inspection_metadata;
+  const savedFlags = {
+    expired: Number(savedMeta?.expired) === 1,
+    condemned: Number(savedMeta?.condemned) === 1,
+  };
+
   // A finished week keeps the scores it was answered with, so a later change
   // in Score Rating doesn't change how it looks.
   const savedQuestions = new Map(
@@ -297,6 +307,7 @@ const StartCheckingDialog = ({
 
   const [answers, setAnswers] = useState({});
   const [others, setOthers] = useState(EMPTY_OTHERS);
+  const [tab, setTab] = useState("checklist");
   const [errors, setErrors] = useState({});
   const [snackbar, setSnackbar] = useState({ open: false, message: "" });
   const [submitError, setSubmitError] = useState("");
@@ -314,15 +325,22 @@ const StartCheckingDialog = ({
         month,
         week,
       });
-  const { store_visit, expired, condemned, staff_on_duty, good_points, notes } =
-    others;
+  const {
+    store_visit,
+    expired_condemned,
+    no_expired_condemned,
+    staff_on_duty,
+    good_points,
+    notes,
+  } = others;
   const photoCount = Object.values(answers).reduce(
     (sum, ans) => sum + (ans.attachments?.length ?? 0),
     0,
   );
   const hasTypedAnswers =
     Object.values(answers).some((ans) => ans.compliance || ans.remarks) ||
-    [store_visit, expired, condemned, staff_on_duty, good_points, notes].some(
+    expired_condemned.length > 0 ||
+    [store_visit, no_expired_condemned, staff_on_duty, good_points, notes].some(
       Boolean,
     );
   const hasUnsavedWork =
@@ -379,14 +397,8 @@ const StartCheckingDialog = ({
         end_time: viewData?.end_time ?? "",
         store_visit:
           meta?.store_visit === "1" || meta?.store_visit === 1 ? "Yes" : "No",
-        expired:
-          meta?.expired === "1" || meta?.expired === 1
-            ? "with expired items"
-            : "without expired items",
-        condemned:
-          meta?.condemned === "1" || meta?.condemned === 1
-            ? "with condemned items"
-            : "without condemned items",
+        expired_condemned: getSavedItems(viewData),
+        no_expired_condemned: false,
         staff_on_duty: staffText,
         good_points: meta?.good_points ?? "",
         notes: meta?.notes ?? "",
@@ -428,8 +440,8 @@ const StartCheckingDialog = ({
       answers: savedAnswers,
       others: {
         store_visit,
-        expired,
-        condemned,
+        expired_condemned,
+        no_expired_condemned,
         staff_on_duty,
         good_points,
         notes,
@@ -443,8 +455,8 @@ const StartCheckingDialog = ({
     photoCount,
     others.start_time,
     store_visit,
-    expired,
-    condemned,
+    expired_condemned,
+    no_expired_condemned,
     staff_on_duty,
     good_points,
     notes,
@@ -504,6 +516,17 @@ const StartCheckingDialog = ({
       [qId]: { ...prev[qId], attachments: files },
     }));
 
+  const setExpiredCondemned = (changes) => {
+    setOthers((p) => ({ ...p, ...changes }));
+    setErrors((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).filter(
+          ([key]) => key !== "expired_condemned" && !key.startsWith("ec_"),
+        ),
+      ),
+    );
+  };
+
   const validate = () => {
     const newErrors = {};
 
@@ -518,19 +541,24 @@ const StartCheckingDialog = ({
     });
 
     if (!others.store_visit) newErrors["store_visit"] = "Required";
-    if (!others.expired) newErrors["expired"] = "Required";
-    if (!others.condemned) newErrors["condemned"] = "Required";
     if (!others.staff_on_duty?.trim()) newErrors["staff_on_duty"] = "Required";
     if (!others.good_points?.trim()) newErrors["good_points"] = "Required";
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    const itemErrors = validateItems(expired_condemned, no_expired_condemned);
+    setErrors({ ...newErrors, ...itemErrors });
+
+    // Show the tab that needs fixing.
+    if (Object.keys(newErrors).length > 0) setTab("checklist");
+    else if (Object.keys(itemErrors).length > 0) setTab("expired_condemned");
+    else return true;
+    return false;
   };
 
   const resetForm = () => {
     setAnswers({});
     setErrors({});
     setOthers(EMPTY_OTHERS);
+    setTab("checklist");
     setSubmitError("");
     setRestoredDraft(null);
     setConfirm(null);
@@ -621,11 +649,20 @@ const StartCheckingDialog = ({
     });
 
     formData.append("store_visit", others.store_visit === "Yes" ? 1 : 0);
-    formData.append("expired", others.expired === "with expired items" ? 1 : 0);
+    // The yes/no fields are still sent for backends without the item list.
+    formData.append("expired", hasItemType(expired_condemned, "expired") ? 1 : 0);
     formData.append(
       "condemned",
-      others.condemned === "with condemned items" ? 1 : 0,
+      hasItemType(expired_condemned, "condemned") ? 1 : 0,
     );
+    expired_condemned.forEach((item, idx) => {
+      ["type", "product_type", "uom", "quantity", "remarks"].forEach((field) =>
+        formData.append(
+          `expired_condemned[${idx}][${field}]`,
+          String(item[field]).trim(),
+        ),
+      );
+    });
     formData.append("good_points", others.good_points ?? "");
     formData.append("notes", others.notes ?? "");
     formData.append("store_duty_id", others.staff_on_duty?.trim() ?? "");
@@ -637,7 +674,7 @@ const StartCheckingDialog = ({
     // Wait for the error styles to render, then bring the topmost one into view.
     requestAnimationFrame(() => {
       const firstError = contentRef.current?.querySelector(
-        ".scd__radio-box--error, .scd__textarea-input--error",
+        ".scd__radio-box--error, .scd__textarea-input--error, .scd__cell-input--error, .scd__check--error",
       );
       firstError?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
@@ -701,6 +738,19 @@ const StartCheckingDialog = ({
           </IconButton>
         </div>
 
+        <Tabs
+          value={tab}
+          onChange={(_, val) => setTab(val)}
+          variant="scrollable"
+          scrollButtons={false}
+          className="scd__tabs">
+          <Tab value="checklist" label="Checklist" />
+          <Tab
+            value="expired_condemned"
+            label={`Expired / Condemned${expired_condemned.length > 0 ? ` (${expired_condemned.length})` : ""}`}
+          />
+        </Tabs>
+
         <DialogContent className="scd__content" ref={contentRef}>
           {restoredDraft && (
             <MuiAlert
@@ -720,6 +770,20 @@ const StartCheckingDialog = ({
             <SkeletonBlock />
           ) : !storeData ? (
             <p className="scd__empty">No checklist data found.</p>
+          ) : tab === "expired_condemned" ? (
+            <ExpiredCondemnedTab
+              items={expired_condemned}
+              isNone={no_expired_condemned}
+              savedFlags={savedFlags}
+              errors={errors}
+              isViewMode={isViewMode}
+              onItemsChange={(items) =>
+                setExpiredCondemned({ expired_condemned: items })
+              }
+              onNoneChange={(checked) =>
+                setExpiredCondemned({ no_expired_condemned: checked })
+              }
+            />
           ) : (
             <>
               <div className="scd__name-row">
@@ -1029,91 +1093,6 @@ const StartCheckingDialog = ({
                     {errors.store_visit && (
                       <span className="scd__field-error">
                         {errors.store_visit}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="scd__field">
-                    <span className="scd__field-label">
-                      Expired{!isViewMode && <RequiredMark />}
-                    </span>
-                    <div
-                      className={`scd__radio-box${isViewMode ? " scd__radio-box--readonly" : ""}${errors.expired ? " scd__radio-box--error" : ""}`}>
-                      {["without expired items", "with expired items"].map(
-                        (opt) => (
-                          <label
-                            key={opt}
-                            className={`scd__radio-item${isViewMode ? " scd__radio-item--readonly" : ""}`}>
-                            <input
-                              type="radio"
-                              name="expired"
-                              value={opt}
-                              checked={others.expired === opt}
-                              onChange={() => {
-                                if (!isViewMode) {
-                                  setOthers((p) => ({ ...p, expired: opt }));
-                                  setErrors((p) => {
-                                    const n = { ...p };
-                                    delete n.expired;
-                                    return n;
-                                  });
-                                }
-                              }}
-                              className="scd__radio-input"
-                              readOnly={isViewMode}
-                            />
-                            <span className="scd__radio-circle" />
-                            <span className="scd__radio-text">{opt}</span>
-                          </label>
-                        ),
-                      )}
-                    </div>
-                    {errors.expired && (
-                      <span className="scd__field-error">{errors.expired}</span>
-                    )}
-                  </div>
-
-                  <div className="scd__field">
-                    <span className="scd__field-label">
-                      Condemned{!isViewMode && <RequiredMark />}
-                    </span>
-                    <div
-                      className={`scd__radio-box${isViewMode ? " scd__radio-box--readonly" : ""}${errors.condemned ? " scd__radio-box--error" : ""}`}>
-                      {["without condemned items", "with condemned items"].map(
-                        (opt) => (
-                          <label
-                            key={opt}
-                            className={`scd__radio-item${isViewMode ? " scd__radio-item--readonly" : ""}`}>
-                            <input
-                              type="radio"
-                              name="condemned"
-                              value={opt}
-                              checked={others.condemned === opt}
-                              onChange={() => {
-                                if (!isViewMode) {
-                                  setOthers((p) => ({
-                                    ...p,
-                                    condemned: opt,
-                                  }));
-                                  setErrors((p) => {
-                                    const n = { ...p };
-                                    delete n.condemned;
-                                    return n;
-                                  });
-                                }
-                              }}
-                              className="scd__radio-input"
-                              readOnly={isViewMode}
-                            />
-                            <span className="scd__radio-circle" />
-                            <span className="scd__radio-text">{opt}</span>
-                          </label>
-                        ),
-                      )}
-                    </div>
-                    {errors.condemned && (
-                      <span className="scd__field-error">
-                        {errors.condemned}
                       </span>
                     )}
                   </div>

@@ -59,6 +59,19 @@ const checklistSettingsApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: (result, error) => (error ? [] : ["AllowableDays"]),
     }),
+
+    getAdvanceAuditSettings: builder.query({
+      query: () => ({ url: "/advance_audit_settings" }),
+      providesTags: ["AdvanceAudit"],
+    }),
+    updateAdvanceAuditSettings: builder.mutation({
+      query: (body) => ({
+        url: "/advance_audit_settings",
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: (result, error) => (error ? [] : ["AdvanceAudit"]),
+    }),
   }),
 });
 
@@ -69,4 +82,6 @@ export const {
   useGetAllowableDaysQuery,
   useCreateAllowableDaysMutation,
   useUpdateAllowableDaysMutation,
+  useGetAdvanceAuditSettingsQuery,
+  useUpdateAdvanceAuditSettingsMutation,
 } = checklistSettingsApi;

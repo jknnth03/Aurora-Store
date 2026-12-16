@@ -380,6 +380,16 @@
     }
   }
 
+  &__subs {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    &:not(:has(.clm__option-row)) {
+      gap: 0;
+    }
+  }
+
   &__question-body {
     display: flex;
     flex-direction: column;

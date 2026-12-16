@@ -52,6 +52,121 @@
     }
   }
 
+  &__tabs {
+    min-height: 38px !important;
+    margin: 0 20px;
+    border-bottom: 1px solid $border-color;
+    flex-shrink: 0;
+
+    .MuiTab-root {
+      min-height: 38px;
+      padding: 8px 14px;
+      font-family: "Poppins", sans-serif;
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: none;
+      color: $text-muted;
+
+      &.Mui-selected {
+        color: $primary-main;
+
+        [data-theme="dark"] & {
+          color: $secondary-main;
+        }
+      }
+    }
+
+    .MuiTabs-indicator {
+      background: $primary-main;
+
+      [data-theme="dark"] & {
+        background: $secondary-main;
+      }
+    }
+  }
+
+  &__ec {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+
+    .scd__section {
+      width: 100%;
+    }
+  }
+
+  &__check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-family: "Poppins", sans-serif;
+    color: $text-primary;
+    cursor: pointer;
+
+    input {
+      width: 16px;
+      height: 16px;
+      accent-color: $primary-main;
+    }
+
+    &--disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    &--error {
+      color: $status-error;
+    }
+  }
+
+  &__cell-input {
+    width: 100%;
+    box-sizing: border-box;
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid $border-color;
+    border-radius: 6px;
+    background: $bg-paper;
+    color: $text-primary;
+    font-family: "Poppins", sans-serif;
+    font-size: 0.76rem;
+    outline: none;
+
+    &:focus {
+      border-color: $primary-main;
+    }
+
+    &--error {
+      border-color: $status-error;
+    }
+  }
+
+  &__add-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border: 1.5px dashed fade($primary-main, 0.5);
+    border-radius: 8px;
+    background: transparent;
+    color: $primary-main;
+    font-family: "Poppins", sans-serif;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: fade($primary-main, 0.06);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
   &__name-row {
     margin-bottom: 10px;
     padding-bottom: 8px;
@@ -232,6 +347,12 @@
     &--attachment {
       width: 17%;
       text-align: center;
+    }
+    &--narrow {
+      width: 14%;
+    }
+    &--action {
+      width: 48px;
     }
   }
 

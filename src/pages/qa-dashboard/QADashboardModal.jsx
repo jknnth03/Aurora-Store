@@ -28,6 +28,11 @@ import {
 } from "../../features/api/qa-checklist/qaChecklistApi";
 import QAReportDialog from "./QAReportDialog";
 import ConfirmDialog from "../../reusable-components/comfirm-dialog/ConfirmDialog";
+import {
+  getPreviousMonth,
+  isAdvanceMonth,
+  isMonthComplete,
+} from "../../utils/advanceAudit";
 import "./QADashboardModal.scss";
 import StartCheckingDialog from "./StartCheckingDialog";
 
@@ -110,9 +115,7 @@ export const StatusChip = ({ status }) => {
 
   return (
     <Tooltip title={isTruncated ? config.label : ""} placement="top" arrow>
-      <span className={`qa-cm__chip ${config.cls}`}>
-        {displayLabel}
-      </span>
+      <span className={`qa-cm__chip ${config.cls}`}>{displayLabel}</span>
     </Tooltip>
   );
 };
@@ -412,6 +415,7 @@ const QADashboardModal = ({
   year,
   onClose,
   allowableDays,
+  advanceSetting,
 }) => {
   const [approvalEntry, setApprovalEntry] = useState(null);
   const [checklistEntry, setChecklistEntry] = useState(null);
@@ -452,6 +456,21 @@ const QADashboardModal = ({
     },
   );
 
+  // Advance audit: this store must finish the month before first.
+  const isAdvance = isAdvanceMonth(advanceSetting, month, year);
+  const previous = getPreviousMonth(month, year);
+  const { currentData: previousData, isFetching: isFetchingPrevious } =
+    useGetQaChecklistByIdQuery(
+      { id: storeId, ...previous, store_checklist_id: storeChecklistId },
+      {
+        skip: !open || !isAdvance || !storeId || !storeChecklistId,
+        refetchOnMountOrArgChange: true,
+      },
+    );
+  const isPreviousMonthDone = isMonthComplete(
+    previousData?.data?.store_checklist?.[0]?.weekly_record,
+  );
+
   const now = new Date();
   const allowableDaysNum =
     allowableDays != null && allowableDays !== ""
@@ -470,10 +489,15 @@ const QADashboardModal = ({
     now.getDate() <= allowableDaysNum &&
     hasPreviousOverdue;
   const isActionsLocked =
-    isFutureMonthView || (isCurrentMonthView && isWithinGracePeriod);
-  const lockMessage = isFutureMonthView
-    ? "Not available yet. This month has not started."
-    : `Not available yet. Submissions until day ${allowableDaysNum} of the month still go to the previous month.`;
+    (isFutureMonthView && !(isAdvance && isPreviousMonthDone)) ||
+    (isCurrentMonthView && isWithinGracePeriod);
+  const lockMessage = isAdvance
+    ? isFetchingPrevious
+      ? "Checking the previous month..."
+      : `Not available yet. Finish the ${MONTHS[previous.month - 1]} audit of this store first.`
+    : isFutureMonthView
+      ? "Not available yet. This month has not started."
+      : `Not available yet. Submissions until day ${allowableDaysNum} of the month still go to the previous month.`;
 
   const weeklyMap = {};
   (data?.data?.store_checklist?.[0]?.weekly_record ?? []).forEach((entry) => {
