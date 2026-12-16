@@ -24,10 +24,6 @@ import { useGetChecklistsQuery } from "../../../features/api/masterlist/checklis
 import "./StoreChecklistModal.scss";
 import AppModal from "../../../reusable-components/app-modal/AppModal";
 
-// When true, checklists that are already assigned to any store are disabled in the dropdown.
-// Set to false if a checklist should still be reusable across different stores.
-const DISABLE_USED_CHECKLISTS = true;
-
 const addSchema = yup.object({
   store_id: yup.string().required("Store is required"),
   checklist_id: yup.string().required("Checklist is required"),
@@ -63,7 +59,10 @@ const StoreAutocomplete = ({
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
 
-  const { data, isFetching } = useGetStoresQuery({ status: "active" });
+  const { data, isFetching } = useGetStoresQuery({
+    status: "active",
+    per_page: 9999,
+  });
   const allOptions = data?.data?.data ?? [];
   const options = search
     ? allOptions.filter((s) =>
@@ -186,14 +185,16 @@ const ChecklistAutocomplete = ({
   error,
   disabled = false,
   displayValue,
-  disabledIds,
   loading = false,
 }) => {
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
 
-  const { data, isFetching } = useGetChecklistsQuery({ status: "active" });
+  const { data, isFetching } = useGetChecklistsQuery({
+    status: "active",
+    per_page: 9999,
+  });
   const allOptions = data?.data?.data ?? [];
   const options = search
     ? allOptions.filter((c) =>
@@ -287,21 +288,14 @@ const ChecklistAutocomplete = ({
             ) : options.length === 0 ? (
               <p className="app-modal__ac-empty">No checklists found</p>
             ) : (
-              options.map((c) => {
-                const isUsed = disabledIds?.has(String(c.id)) ?? false;
-                return (
-                  <div
-                    key={c.id}
-                    aria-disabled={isUsed}
-                    className={`scm__ac-option${String(value) === String(c.id) ? " scm__ac-option--selected" : ""}${isUsed ? " scm__ac-option--disabled" : ""}`}
-                    onClick={() => !isUsed && handleSelect(c)}>
-                    <span>{c.name}</span>
-                    {isUsed && (
-                      <span className="scm__ac-option-tag">Already used</span>
-                    )}
-                  </div>
-                );
-              })
+              options.map((c) => (
+                <div
+                  key={c.id}
+                  className={`scm__ac-option${String(value) === String(c.id) ? " scm__ac-option--selected" : ""}`}
+                  onClick={() => handleSelect(c)}>
+                  <span>{c.name}</span>
+                </div>
+              ))
             )}
           </div>
         </div>
@@ -330,7 +324,7 @@ const StoreChecklistModal = ({ open, onClose, selectedId = null }) => {
     });
   const rowData = checklistDetail?.data ?? null;
 
-  // All existing store checklists, used to know which stores/checklists are already taken
+  // All existing store checklists, used to know which stores already have one
   // Refetched every time the modal opens so the used list is never stale.
   const {
     data: storeChecklistsData,
@@ -352,16 +346,6 @@ const StoreChecklistModal = ({ open, onClose, selectedId = null }) => {
       rows
         .filter((r) => String(r.id) !== String(selectedId))
         .map((r) => String(r.store?.id)),
-    );
-  }, [storeChecklistsData, selectedId]);
-
-  const usedChecklistIds = useMemo(() => {
-    if (!DISABLE_USED_CHECKLISTS) return new Set();
-    const rows = storeChecklistsData?.data?.data ?? [];
-    return new Set(
-      rows
-        .filter((r) => String(r.id) !== String(selectedId))
-        .map((r) => String(r.checklist?.id)),
     );
   }, [storeChecklistsData, selectedId]);
 
@@ -409,13 +393,6 @@ const StoreChecklistModal = ({ open, onClose, selectedId = null }) => {
     if (usedStoreIds.has(String(form.store_id))) {
       window.__snackbar__?.enqueueSnackbar(
         "This store already has a store checklist.",
-        { variant: "error" },
-      );
-      return;
-    }
-    if (usedChecklistIds.has(String(form.checklist_id))) {
-      window.__snackbar__?.enqueueSnackbar(
-        "This checklist is already assigned to a store.",
         { variant: "error" },
       );
       return;
@@ -534,7 +511,6 @@ const StoreChecklistModal = ({ open, onClose, selectedId = null }) => {
                       setSelectedChecklist(checklist)
                     }
                     error={!!errors.checklist_id}
-                    disabledIds={usedChecklistIds}
                     loading={isUsedLoading}
                     displayValue={
                       selectedId ? rowData?.checklist?.name : undefined

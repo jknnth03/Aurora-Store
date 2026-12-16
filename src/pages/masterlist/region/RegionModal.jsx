@@ -60,7 +60,7 @@ const RegionModal = ({ open, onClose, selectedId = null }) => {
 
   const { data: regionHeadsData, isFetching: regionHeadsLoading } =
     useGetUsersQuery(
-      { role_id: 5 },
+      { role_id: 5, per_page: 9999 },
       { skip: !regionHeadOpen },
     );
 

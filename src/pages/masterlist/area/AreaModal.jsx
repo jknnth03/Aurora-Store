@@ -66,12 +66,12 @@ const AreaModal = ({ open, onClose, selectedId = null }) => {
   const rowData = areaDetail?.data ?? null;
 
   const { data: areaHeadsData, isFetching: areaHeadsLoading } = useGetUsersQuery(
-    { role_id: 4 },
+    { role_id: 4, per_page: 9999 },
     { skip: !areaHeadOpen },
   );
 
   const { data: regionsData, isFetching: regionsLoading } = useGetRegionsQuery(
-    undefined,
+    { per_page: 9999 },
     { skip: !regionOpen },
   );
 

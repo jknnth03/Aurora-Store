@@ -80,12 +80,12 @@ const StoresModal = ({ open, onClose, selectedId = null }) => {
   const rowData = storeDetail?.data ?? null;
 
   const { data: regionsData, isFetching: regionsLoading } = useGetRegionsQuery(
-    { status: "active" },
+    { status: "active", per_page: 9999 },
     { skip: !regionOpen },
   );
 
   const { data: areasData, isFetching: areasLoading } = useGetAreasQuery(
-    { status: "active" },
+    { status: "active", per_page: 9999 },
     { skip: !areaOpen },
   );
 
