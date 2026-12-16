@@ -5,6 +5,7 @@ import IconButton from "@mui/material/IconButton";
 import Button from "@mui/material/Button";
 import CloseIcon from "@mui/icons-material/Close";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
+import ExportSelect from "./ExportSelect";
 import "./ExportDialog.scss";
 
 const MONTHS = [
@@ -26,7 +27,7 @@ const getYearOptions = () => {
   const currentYear = new Date().getFullYear();
   const years = [];
   for (let y = currentYear; y >= currentYear - 5; y -= 1) {
-    years.push(y);
+    years.push({ value: y, label: String(y) });
   }
   return years;
 };
@@ -54,18 +55,18 @@ const ExportDialog = ({
     onClose?.();
   };
 
-  const handleAreaChange = (e) => {
-    setAreaId(e.target.value);
+  const handleAreaChange = (value) => {
+    setAreaId(value);
     setErrors((prev) => ({ ...prev, areaId: undefined }));
   };
 
-  const handleMonthChange = (e) => {
-    setMonth(e.target.value);
+  const handleMonthChange = (value) => {
+    setMonth(value);
     setErrors((prev) => ({ ...prev, month: undefined }));
   };
 
-  const handleYearChange = (e) => {
-    setYear(e.target.value);
+  const handleYearChange = (value) => {
+    setYear(value);
     setErrors((prev) => ({ ...prev, year: undefined }));
   };
 
@@ -109,71 +110,35 @@ const ExportDialog = ({
       </div>
 
       <DialogContent className="export-dialog__content">
-        <div className="export-dialog__field">
-          <label className="export-dialog__label">
-            Area <span className="export-dialog__required">*</span>
-          </label>
-          <select
-            className={`export-dialog__input ${
-              errors.areaId ? "export-dialog__input--error" : ""
-            }`}
-            value={areaId}
-            onChange={handleAreaChange}>
-            <option value="">Select Area</option>
-            {areaOptions.map((area) => (
-              <option key={area.value} value={area.value}>
-                {area.label}
-              </option>
-            ))}
-          </select>
-          {errors.areaId && (
-            <span className="export-dialog__error-text">{errors.areaId}</span>
-          )}
-        </div>
+        <ExportSelect
+          id="export-area"
+          label="Area"
+          placeholder="Select Area"
+          value={areaId}
+          options={areaOptions}
+          error={errors.areaId}
+          onChange={handleAreaChange}
+        />
 
-        <div className="export-dialog__field">
-          <label className="export-dialog__label">
-            Month <span className="export-dialog__required">*</span>
-          </label>
-          <select
-            className={`export-dialog__input ${
-              errors.month ? "export-dialog__input--error" : ""
-            }`}
-            value={month}
-            onChange={handleMonthChange}>
-            <option value="">Select Month</option>
-            {MONTHS.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-          {errors.month && (
-            <span className="export-dialog__error-text">{errors.month}</span>
-          )}
-        </div>
+        <ExportSelect
+          id="export-month"
+          label="Month"
+          placeholder="Select Month"
+          value={month}
+          options={MONTHS}
+          error={errors.month}
+          onChange={handleMonthChange}
+        />
 
-        <div className="export-dialog__field">
-          <label className="export-dialog__label">
-            Year <span className="export-dialog__required">*</span>
-          </label>
-          <select
-            className={`export-dialog__input ${
-              errors.year ? "export-dialog__input--error" : ""
-            }`}
-            value={year}
-            onChange={handleYearChange}>
-            <option value="">Select Year</option>
-            {yearOptions.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-          {errors.year && (
-            <span className="export-dialog__error-text">{errors.year}</span>
-          )}
-        </div>
+        <ExportSelect
+          id="export-year"
+          label="Year"
+          placeholder="Select Year"
+          value={year}
+          options={yearOptions}
+          error={errors.year}
+          onChange={handleYearChange}
+        />
 
         <div className="export-dialog__footer">
           <Button className="export-dialog__cancel-btn" onClick={handleClose}>
