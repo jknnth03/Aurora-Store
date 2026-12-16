@@ -20,6 +20,7 @@ import AssignmentIcon from "@mui/icons-material/Assignment";
 import MonitorHeartIcon from "@mui/icons-material/MonitorHeart";
 import DescriptionIcon from "@mui/icons-material/Description";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
+import StoreMallDirectoryIcon from "@mui/icons-material/StoreMallDirectory";
 
 export const iconStyles = {
   main: { fontSize: "22px" },
@@ -167,6 +168,15 @@ export const MODULES = {
     displayName: "QA Dashboard",
     path: "/qa/dashboard",
     icon: <FactCheckIcon sx={iconStyles.main} />,
+    children: null,
+  },
+
+  STORE_VISIT: {
+    name: "Store Visit",
+    permissionId: "qa.store_visit",
+    displayName: "Store Visit",
+    path: "/qa/store-visit",
+    icon: <StoreMallDirectoryIcon sx={iconStyles.main} />,
     children: null,
   },
 

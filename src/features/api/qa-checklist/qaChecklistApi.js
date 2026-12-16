@@ -124,6 +124,21 @@ const qaChecklistApi = apiSlice.injectEndpoints({
         error ? [] : ["QaChecklist", "Badge"],
     }),
 
+    // Sent as POST with _method because PHP reads uploaded files only on POST.
+    editAnswer: builder.mutation({
+      queryFn: async ({ id, formData }, _api, _extraOptions, baseQuery) => {
+        formData.append("_method", "PUT");
+        const result = await baseQuery({
+          url: `/quality_assurance/${id}/edit`,
+          method: "POST",
+          body: formData,
+        });
+        return result.error ? { error: result.error } : { data: result.data };
+      },
+      invalidatesTags: (result, error) =>
+        error ? [] : ["QaChecklist", "Badge"],
+    }),
+
     autoSkip: builder.mutation({
       query: (body) => ({
         url: "/quality_assurance/auto_skip",
@@ -195,6 +210,7 @@ export const {
   useLazyExportAreaMonthlyReportQuery,
   useAnswerChecklistMutation,
   useReSurveyMutation,
+  useEditAnswerMutation,
   useAutoSkipMutation,
   useSkipWeekMutation,
   useDownloadAttachmentsMutation,

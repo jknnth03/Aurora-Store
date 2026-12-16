@@ -25,6 +25,7 @@ import {
   useGetQaChecklistByIdQuery,
   useAnswerChecklistMutation,
   useReSurveyMutation,
+  useEditAnswerMutation,
 } from "../../features/api/qa-checklist/qaChecklistApi";
 import { useGetChecklistByIdQuery } from "../../features/api/masterlist/checklistApi";
 import { useGetGuidelinesQuery } from "../../features/api/masterlist/guidelinesApi";
@@ -69,13 +70,8 @@ const SkeletonBlock = () => (
     {[70, 50, 85, 60, 40, 75].map((w, i) => (
       <span
         key={i}
-        className="ut__skeleton"
-        style={{
-          width: `${w}%`,
-          height: 18,
-          borderRadius: 6,
-          display: "block",
-        }}
+        className="scd__skeleton"
+        style={{ width: `${w}%` }}
       />
     ))}
   </div>
@@ -91,10 +87,40 @@ const normalizeAttachments = (raw) => {
     .filter((att) => att.url);
 };
 
+const SavedAttachments = ({ items }) => {
+  const [previewItem, setPreviewItem] = useState(null);
+
+  return (
+    <>
+      {items.map((item, idx) => (
+        <div className="scd__attach-preview" key={`${item.url}-${idx}`}>
+          <Tooltip title={item.name || "View attachment"} placement="top">
+            <span className="scd__attach-name scd__attach-name--view">
+              {item.name || "attachment"}
+            </span>
+          </Tooltip>
+          <Tooltip title="View file" placement="top">
+            <IconButton
+              size="small"
+              className="scd__attach-view-btn"
+              onClick={() => setPreviewItem(item)}>
+              <VisibilityIcon sx={{ fontSize: 14 }} />
+            </IconButton>
+          </Tooltip>
+        </div>
+      ))}
+      <AttachmentViewerDialog
+        open={!!previewItem}
+        onClose={() => setPreviewItem(null)}
+        attachment={previewItem}
+      />
+    </>
+  );
+};
+
 const AttachmentCell = ({ value, onChange, disabled, viewItems }) => {
   const fileRef = useRef(null);
   const cameraRef = useRef(null);
-  const [previewItem, setPreviewItem] = useState(null);
 
   const files = Array.isArray(value) ? value : [];
   const items = Array.isArray(viewItems) ? viewItems : [];
@@ -110,39 +136,13 @@ const AttachmentCell = ({ value, onChange, disabled, viewItems }) => {
   };
 
   if (disabled) {
-    if (items.length > 0) {
-      return (
-        <>
-          <div className="scd__attach-cell">
-            {items.map((item, idx) => (
-              <div className="scd__attach-preview" key={`${item.url}-${idx}`}>
-                <Tooltip title={item.name || "View attachment"} placement="top">
-                  <span className="scd__attach-name scd__attach-name--view">
-                    {item.name || "attachment"}
-                  </span>
-                </Tooltip>
-                <Tooltip title="View file" placement="top">
-                  <IconButton
-                    size="small"
-                    className="scd__attach-view-btn"
-                    onClick={() => setPreviewItem(item)}>
-                    <VisibilityIcon sx={{ fontSize: 14 }} />
-                  </IconButton>
-                </Tooltip>
-              </div>
-            ))}
-          </div>
-          <AttachmentViewerDialog
-            open={!!previewItem}
-            onClose={() => setPreviewItem(null)}
-            attachment={previewItem}
-          />
-        </>
-      );
-    }
     return (
       <div className="scd__attach-cell">
-        <span className="scd__compliance-dash">—</span>
+        {items.length > 0 ? (
+          <SavedAttachments items={items} />
+        ) : (
+          <span className="scd__compliance-dash">—</span>
+        )}
       </div>
     );
   }
@@ -165,6 +165,7 @@ const AttachmentCell = ({ value, onChange, disabled, viewItems }) => {
         capture="environment"
         onChange={handleFileChange}
       />
+      {items.length > 0 && <SavedAttachments items={items} />}
       {files.map((file, idx) => (
         <div className="scd__attach-preview" key={`${file.name}-${idx}`}>
           <Tooltip title={file.name} placement="top">
@@ -186,7 +187,9 @@ const AttachmentCell = ({ value, onChange, disabled, viewItems }) => {
           className="scd__attach-btn"
           onClick={() => fileRef.current?.click()}>
           <AttachFileIcon sx={{ fontSize: 14 }} />
-          <span>{files.length > 0 ? "Add more" : "No file"}</span>
+          <span>
+            {files.length + items.length > 0 ? "Add more" : "No file"}
+          </span>
         </button>
       </Tooltip>
       <Tooltip title="Take a photo" placement="top">
@@ -213,9 +216,16 @@ const StartCheckingDialog = ({
   weeklyRecordId,
   checklistId,
   isReSurvey,
+  // True when opened from the Store Visit module.
+  isStoreVisit = false,
   isViewMode = false,
+  // A supervisor correcting a finished week (QA Monitoring).
+  isEditMode = false,
   viewData = null,
 }) => {
+  // Both start from the saved answers instead of an empty form or a draft.
+  const isSaved = isViewMode || isEditMode;
+
   const { data, isFetching } = useGetQaChecklistByIdQuery(
     { id: storeId, month, year, week, store_checklist_id: storeChecklistId },
     {
@@ -227,12 +237,14 @@ const StartCheckingDialog = ({
   const [answerChecklist, { isLoading: isSubmittingAnswer }] =
     useAnswerChecklistMutation();
   const [reSurvey, { isLoading: isSubmittingReSurvey }] = useReSurveyMutation();
-  const isSubmitting = isSubmittingAnswer || isSubmittingReSurvey;
+  const [editAnswer, { isLoading: isSavingEdit }] = useEditAnswerMutation();
+  const isSubmitting =
+    isSubmittingAnswer || isSubmittingReSurvey || isSavingEdit;
 
   const [guidelineOpen, setGuidelineOpen] = useState(false);
 
   const { data: guidelinesData, isFetching: isFetchingGuidelines } =
-    useGetGuidelinesQuery(undefined, { skip: !open });
+    useGetGuidelinesQuery({ per_page: 9999 }, { skip: !open });
 
   const matchedGuideline = (guidelinesData?.data ?? []).find(
     (g) =>
@@ -240,9 +252,10 @@ const StartCheckingDialog = ({
       (g.applies_to_all || g.checklists?.some((c) => c.id === checklistId)),
   );
 
-  const { data: scoreRatingsData } = useGetScoreRatingsQuery(undefined, {
-    skip: !open,
-  });
+  const { data: scoreRatingsData } = useGetScoreRatingsQuery(
+    { per_page: 9999 },
+    { skip: !open },
+  );
 
   const scoreOptions = (scoreRatingsData?.data?.data ?? [])
     .slice()
@@ -255,10 +268,10 @@ const StartCheckingDialog = ({
 
   // TSQA rule: the lowest score needs remarks (attachment stays optional);
   // the scores in between leave both optional.
-  const needsRemarks = (compliance) =>
+  const needsRemarks = (compliance, options = scoreOptions) =>
     compliance !== "" &&
-    !isPass(compliance) &&
-    compliance === scoreOptions.at(-1)?.option_text;
+    !isPass(compliance, options) &&
+    compliance === options.at(-1)?.option_text;
 
   const storeData = data?.data ?? null;
   const storeChecklist = storeData?.store_checklist?.[0] ?? null;
@@ -268,14 +281,14 @@ const StartCheckingDialog = ({
 
   const sections = checklistData?.data?.sections ?? [];
 
-  // Per-category grade saved with a submitted checklist (view mode only).
+  // What was saved with a submitted checklist (view and edit only).
   const snapshotSections =
     viewData?.audit_trail?.[0]?.new_data?.checklist_snapshot?.sections ?? [];
 
   const savedMeta = viewData?.audit_trail?.[0]?.new_data?.inspection_metadata;
   const savedFlags = {
-    expired: Number(savedMeta?.expired) === 1,
-    condemned: Number(savedMeta?.condemned) === 1,
+    expired: Number(savedMeta?.expired) > 0,
+    condemned: Number(savedMeta?.condemned) > 0,
   };
 
   // A finished week keeps the scores it was answered with, so a later change
@@ -286,8 +299,15 @@ const StartCheckingDialog = ({
       .map((q) => [q.id, q]),
   );
   const getQuestionOptions = (questionId) => {
-    const saved = isViewMode ? savedQuestions.get(questionId) : null;
+    const saved = isSaved ? savedQuestions.get(questionId) : null;
     if (!saved) return scoreOptions;
+    if (isEditMode)
+      return (saved.options ?? [])
+        .map((opt) => ({
+          id: opt.score_rating_id ?? opt.score_rating?.id,
+          option_text: String(opt.option_text),
+        }))
+        .sort((a, b) => Number(b.option_text) - Number(a.option_text));
     const texts = (saved.options ?? []).map((opt) => String(opt.option_text));
     const answer = saved.response?.answer_text;
     if (answer != null) texts.push(String(answer));
@@ -301,7 +321,7 @@ const StartCheckingDialog = ({
   const getRows = (section) =>
     getQuestionRows(
       section.questions.map((q) => {
-        const saved = isViewMode
+        const saved = isSaved
           ? snapshotSections
               .flatMap((s) => s.questions ?? [])
               .find((item) => item.id === q.id)
@@ -309,6 +329,13 @@ const StartCheckingDialog = ({
         return saved ? { ...q, sub_questions: saved.sub_questions } : q;
       }),
     );
+
+  // Questions added to the checklist after the week was finished have no
+  // answer to correct, so they are left out.
+  const getSectionQuestions = (section) => {
+    const rows = getRows(section).filter((row) => !row.isHeading);
+    return isEditMode ? rows.filter((q) => savedQuestions.has(q.id)) : rows;
+  };
 
   const getCategoryGrade = (section) => {
     const match =
@@ -336,7 +363,7 @@ const StartCheckingDialog = ({
   const [restoredDraft, setRestoredDraft] = useState(null);
 
   const currentUser = getStoredUser();
-  const draftKey = isViewMode
+  const draftKey = isSaved
     ? null
     : getDraftKey({
         userId: currentUser.id ?? currentUser.username,
@@ -344,9 +371,9 @@ const StartCheckingDialog = ({
         year,
         month,
         week,
+        isStoreVisit,
       });
   const {
-    store_visit,
     expired_condemned,
     no_expired_condemned,
     staff_on_duty,
@@ -360,11 +387,12 @@ const StartCheckingDialog = ({
   const hasTypedAnswers =
     Object.values(answers).some((ans) => ans.compliance || ans.remarks) ||
     expired_condemned.length > 0 ||
-    [store_visit, no_expired_condemned, staff_on_duty, good_points, notes].some(
-      Boolean,
-    );
+    [no_expired_condemned, staff_on_duty, good_points, notes].some(Boolean);
+  const [isEdited, setIsEdited] = useState(false);
   const hasUnsavedWork =
-    open && !isViewMode && (hasTypedAnswers || photoCount > 0);
+    open &&
+    !isViewMode &&
+    (isEditMode ? isEdited : hasTypedAnswers || photoCount > 0);
 
   const intervalRef = useRef(null);
   const contentRef = useRef(null);
@@ -376,7 +404,7 @@ const StartCheckingDialog = ({
       return;
     }
 
-    if (isViewMode && viewData) {
+    if (isSaved && viewData) {
       const auditTrail = viewData?.audit_trail?.[0]?.new_data ?? null;
       const meta = auditTrail?.inspection_metadata ?? null;
       const snapshot = auditTrail?.checklist_snapshot ?? null;
@@ -418,7 +446,12 @@ const StartCheckingDialog = ({
         store_visit:
           meta?.store_visit === "1" || meta?.store_visit === 1 ? "Yes" : "No",
         expired_condemned: getSavedItems(viewData),
-        no_expired_condemned: false,
+        // Older weeks may have a yes without any item details.
+        no_expired_condemned:
+          isEditMode &&
+          getSavedItems(viewData).length === 0 &&
+          !(Number(meta?.expired) > 0) &&
+          !(Number(meta?.condemned) > 0),
         staff_on_duty: staffText,
         good_points: meta?.good_points ?? "",
         notes: meta?.notes ?? "",
@@ -441,7 +474,7 @@ const StartCheckingDialog = ({
     }
 
     return () => clearInterval(intervalRef.current);
-  }, [open, isViewMode, viewData, draftKey]);
+  }, [open, isSaved, isEditMode, viewData, draftKey]);
 
   // Save the answers on this device as they are typed. end_time is left out
   // because it changes every second.
@@ -459,7 +492,6 @@ const StartCheckingDialog = ({
       photoCount,
       answers: savedAnswers,
       others: {
-        store_visit,
         expired_condemned,
         no_expired_condemned,
         staff_on_duty,
@@ -474,7 +506,6 @@ const StartCheckingDialog = ({
     answers,
     photoCount,
     others.start_time,
-    store_visit,
     expired_condemned,
     no_expired_condemned,
     staff_on_duty,
@@ -492,8 +523,9 @@ const StartCheckingDialog = ({
 
   // Looked up from the current Score Rating list, so a restored draft never
   // submits an old rating id.
-  const getRatingId = (compliance) =>
-    scoreOptions.find((opt) => opt.option_text === compliance)?.id ?? "";
+  const getRatingId = (qId, compliance) =>
+    getQuestionOptions(qId).find((opt) => opt.option_text === compliance)?.id ??
+    "";
 
   const setCompliance = (qId, val) => {
     setAnswers((prev) => ({
@@ -501,13 +533,15 @@ const StartCheckingDialog = ({
       [qId]: {
         ...prev[qId],
         compliance: val,
-        ...(isPass(val) ? { remarks: "", attachments: [] } : {}),
+        ...(isPass(val, getQuestionOptions(qId))
+          ? { remarks: "", attachments: [] }
+          : {}),
       },
     }));
     setErrors((prev) => {
       const next = { ...prev };
       delete next[`compliance_${qId}`];
-      if (!needsRemarks(val)) delete next[`remarks_${qId}`];
+      if (!needsRemarks(val, getQuestionOptions(qId))) delete next[`remarks_${qId}`];
       return next;
     });
   };
@@ -534,13 +568,16 @@ const StartCheckingDialog = ({
       });
   };
 
-  const setAttachments = (qId, files) =>
+  const setAttachments = (qId, files) => {
+    setIsEdited(true);
     setAnswers((prev) => ({
       ...prev,
       [qId]: { ...prev[qId], attachments: files },
     }));
+  };
 
   const setExpiredCondemned = (changes) => {
+    setIsEdited(true);
     setOthers((p) => ({ ...p, ...changes }));
     setErrors((prev) =>
       Object.fromEntries(
@@ -555,16 +592,18 @@ const StartCheckingDialog = ({
     const newErrors = {};
 
     sections.forEach((section) => {
-      getScoredQuestions(section.questions).forEach((q) => {
+      getSectionQuestions(section).forEach((q) => {
         const ans = answers[q.id] ?? {};
         const compliance = ans.compliance ?? "";
-        if (!getRatingId(compliance)) newErrors[`compliance_${q.id}`] = "Required";
-        else if (needsRemarks(compliance) && !ans.remarks?.trim())
+        if (!getRatingId(q.id, compliance)) newErrors[`compliance_${q.id}`] = "Required";
+        else if (
+          needsRemarks(compliance, getQuestionOptions(q.id)) &&
+          !ans.remarks?.trim()
+        )
           newErrors[`remarks_${q.id}`] = `Remarks are required for a ${compliance}`;
       });
     });
 
-    if (!others.store_visit) newErrors["store_visit"] = "Required";
     if (!others.staff_on_duty?.trim()) newErrors["staff_on_duty"] = "Required";
     if (!others.good_points?.trim()) newErrors["good_points"] = "Required";
 
@@ -585,6 +624,7 @@ const StartCheckingDialog = ({
     setTab("checklist");
     setSubmitError("");
     setRestoredDraft(null);
+    setIsEdited(false);
     setConfirm(null);
   };
 
@@ -598,10 +638,19 @@ const StartCheckingDialog = ({
       closeDialog();
       return;
     }
-    const isSaved = hasTypedAnswers && loadDraft(draftKey);
+    if (isEditMode) {
+      setConfirm({
+        title: "Discard your changes?",
+        message: "Your changes to this checklist have not been saved.",
+        confirmLabel: "Discard",
+        onConfirm: closeDialog,
+      });
+      return;
+    }
+    const hasDraft = hasTypedAnswers && loadDraft(draftKey);
     setConfirm({
       title: "Close this checklist?",
-      message: !isSaved
+      message: !hasDraft
         ? "It has not been submitted. Your answers and photos will be lost."
         : photoCount > 0
           ? "It has not been submitted. Your answers stay saved on this device, but you will need to attach the photos again."
@@ -649,7 +698,7 @@ const StartCheckingDialog = ({
 
     let rIdx = 0;
     sections.forEach((section) => {
-      getScoredQuestions(section.questions).forEach((q) => {
+      getSectionQuestions(section).forEach((q) => {
         const ans = answers[q.id] ?? {};
         formData.append(`responses[${rIdx}][section_id]`, section.id);
         formData.append(`responses[${rIdx}][question_id]`, q.id);
@@ -662,7 +711,7 @@ const StartCheckingDialog = ({
           `responses[${rIdx}][question_type]`,
           q.question_type ?? "multiple_choice",
         );
-        formData.append(`responses[${rIdx}][answer]`, getRatingId(ans.compliance));
+        formData.append(`responses[${rIdx}][answer]`, getRatingId(q.id, ans.compliance));
         formData.append(
           `responses[${rIdx}][answer_text]`,
           ans.compliance ?? "",
@@ -675,7 +724,9 @@ const StartCheckingDialog = ({
       });
     });
 
-    formData.append("store_visit", others.store_visit === "Yes" ? 1 : 0);
+    // A new check gets it from the module it was opened in.
+    const storeVisit = isSaved ? others.store_visit === "Yes" : isStoreVisit;
+    formData.append("store_visit", storeVisit ? 1 : 0);
     // The yes/no fields are still sent for backends without the item list.
     formData.append("expired", hasItemType(expired_condemned, "expired") ? 1 : 0);
     formData.append(
@@ -686,7 +737,7 @@ const StartCheckingDialog = ({
       ["type", "product_type", "uom", "quantity", "remarks"].forEach((field) =>
         formData.append(
           `expired_condemned[${idx}][${field}]`,
-          String(item[field]).trim(),
+          String(item[field] ?? "").trim(),
         ),
       );
     });
@@ -707,22 +758,23 @@ const StartCheckingDialog = ({
     });
   };
 
-  const handleSubmit = async () => {
-    if (!validate()) {
-      scrollToFirstError();
-      return;
-    }
+  const submit = async () => {
+    setConfirm(null);
     const formData = buildFormData();
     setSubmitError("");
     try {
-      if (isReSurvey) {
+      if (isEditMode) {
+        await editAnswer({ id: weeklyRecordId, formData }).unwrap();
+      } else if (isReSurvey) {
         await reSurvey({ id: weeklyRecordId, formData }).unwrap();
       } else {
         await answerChecklist(formData).unwrap();
       }
       setSnackbar({
         open: true,
-        message: "Checking completed! Check the report for details.",
+        message: isEditMode
+          ? "Checklist updated."
+          : "Checking completed! Check the report for details.",
       });
       removeDraft(draftKey);
       closeDialog();
@@ -730,10 +782,30 @@ const StartCheckingDialog = ({
       setSubmitError(
         getApiErrorMessage(
           err,
-          "The checklist was not submitted. Please try again.",
+          isEditMode
+            ? "Your changes were not saved. Please try again."
+            : "The checklist was not submitted. Please try again.",
         ),
       );
     }
+  };
+
+  const handleSubmit = () => {
+    if (!validate()) {
+      scrollToFirstError();
+      return;
+    }
+    if (!isEditMode) {
+      submit();
+      return;
+    }
+    setConfirm({
+      title: "Save your changes?",
+      message: "The answers and the grade of this week will be updated.",
+      confirmLabel: "Save",
+      confirmColor: "success",
+      onConfirm: submit,
+    });
   };
 
   const handleSnackbarClose = (_, reason) => {
@@ -758,7 +830,15 @@ const StartCheckingDialog = ({
         <div className="scd__header">
           <div className="app-modal__header-title">
             <ChecklistIcon className="app-modal__header-icon" />
-            <span>{isViewMode ? "View Checklist" : "Start Checking"}</span>
+            <span>
+              {isViewMode
+                ? "View Checklist"
+                : isEditMode
+                  ? "Edit Checklist"
+                  : isStoreVisit
+                    ? "Start Store Visit"
+                    : "Start Checking"}
+            </span>
           </div>
           <IconButton size="small" className="app-modal__close" onClick={handleClose}>
             <CloseIcon fontSize="small" />
@@ -778,7 +858,10 @@ const StartCheckingDialog = ({
           />
         </Tabs>
 
-        <DialogContent className="scd__content" ref={contentRef}>
+        <DialogContent
+          className="scd__content"
+          ref={contentRef}
+          onChange={() => setIsEdited(true)}>
           {restoredDraft && (
             <MuiAlert
               severity="info"
@@ -895,7 +978,7 @@ const StartCheckingDialog = ({
                                   Attachment
                                 </th>
                               </tr>
-                              {!isViewMode &&
+                              {!isSaved &&
                                 section.questions.length > 0 &&
                                 scoreOptions.length > 0 && (
                                   <tr className="scd__setall-row">
@@ -945,7 +1028,14 @@ const StartCheckingDialog = ({
                                 )}
                             </thead>
                             <tbody>
-                              {getRows(section).map((q) => {
+                              {getRows(section)
+                                .filter(
+                                  (q) =>
+                                    !isEditMode ||
+                                    q.isHeading ||
+                                    savedQuestions.has(q.id),
+                                )
+                                .map((q) => {
                                 if (q.isHeading)
                                   return (
                                     <tr key={q.key} className="scd__tr">
@@ -967,7 +1057,8 @@ const StartCheckingDialog = ({
                                 const complianceError =
                                   errors[`compliance_${q.id}`];
                                 const remarksRequired =
-                                  !isViewMode && needsRemarks(compliance);
+                                  !isViewMode &&
+                                  needsRemarks(compliance, questionOptions);
                                 const remarksError = errors[`remarks_${q.id}`];
 
                                 return (
@@ -1092,48 +1183,40 @@ const StartCheckingDialog = ({
                     />
                   </div>
 
-                  <div className="scd__field">
-                    <span className="scd__field-label">
-                      Store Visit{!isViewMode && <RequiredMark />}
-                    </span>
-                    <div
-                      className={`scd__radio-box${isViewMode ? " scd__radio-box--readonly" : ""}${errors.store_visit ? " scd__radio-box--error" : ""}`}>
-                      {["Yes", "No"].map((opt) => (
-                        <label
-                          key={opt}
-                          className={`scd__radio-item${isViewMode ? " scd__radio-item--readonly" : ""}`}>
-                          <input
-                            type="radio"
-                            name="store_visit"
-                            value={opt}
-                            checked={others.store_visit === opt}
-                            onChange={() => {
-                              if (!isViewMode) {
-                                setOthers((p) => ({
-                                  ...p,
-                                  store_visit: opt,
-                                }));
-                                setErrors((p) => {
-                                  const n = { ...p };
-                                  delete n.store_visit;
-                                  return n;
-                                });
-                              }
-                            }}
-                            className="scd__radio-input"
-                            readOnly={isViewMode}
-                          />
-                          <span className="scd__radio-circle" />
-                          <span className="scd__radio-text">{opt}</span>
-                        </label>
-                      ))}
-                    </div>
-                    {errors.store_visit && (
-                      <span className="scd__field-error">
-                        {errors.store_visit}
+                  {isSaved && (
+                    <div className="scd__field">
+                      <span className="scd__field-label">
+                        Store Visit{!isViewMode && <RequiredMark />}
                       </span>
-                    )}
-                  </div>
+                      <div
+                        className={`scd__radio-box${isViewMode ? " scd__radio-box--readonly" : ""}`}>
+                        {["Yes", "No"].map((opt) => (
+                          <label
+                            key={opt}
+                            className={`scd__radio-item${isViewMode ? " scd__radio-item--readonly" : ""}`}>
+                            <input
+                              type="radio"
+                              name="store_visit"
+                              value={opt}
+                              checked={others.store_visit === opt}
+                              onChange={() => {
+                                if (!isViewMode) {
+                                  setOthers((p) => ({
+                                    ...p,
+                                    store_visit: opt,
+                                  }));
+                                }
+                              }}
+                              className="scd__radio-input"
+                              readOnly={isViewMode}
+                            />
+                            <span className="scd__radio-circle" />
+                            <span className="scd__radio-text">{opt}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="scd__field">
                     <span className="scd__field-label">
@@ -1241,9 +1324,20 @@ const StartCheckingDialog = ({
             <Button
               variant="contained"
               onClick={handleSubmit}
-              disabled={isSubmitting || isFetching || isFetchingChecklist}
+              disabled={
+                isSubmitting ||
+                isFetching ||
+                isFetchingChecklist ||
+                (isEditMode && !isEdited)
+              }
               className="scd__btn-submit">
-              {isSubmitting ? "Submitting..." : "DONE CHECKING"}
+              {isEditMode
+                ? isSubmitting
+                  ? "Saving..."
+                  : "SAVE CHANGES"
+                : isSubmitting
+                  ? "Submitting..."
+                  : "DONE CHECKING"}
             </Button>
           )}
         </DialogActions>
@@ -1256,7 +1350,8 @@ const StartCheckingDialog = ({
         title={confirm?.title}
         message={confirm?.message}
         confirmLabel={confirm?.confirmLabel}
-        cancelLabel="Keep checking"
+        confirmColor={confirm?.confirmColor}
+        cancelLabel={isEditMode ? "Keep editing" : "Keep checking"}
       />
 
       <Snackbar

@@ -2,10 +2,25 @@
 // and can't be stored here, so only their count is kept.
 const PREFIX = "scd_draft";
 
-export const getDraftKey = ({ userId, storeChecklistId, year, month, week }) =>
+export const getDraftKey = ({
+  userId,
+  storeChecklistId,
+  year,
+  month,
+  week,
+  isStoreVisit = false,
+}) =>
   [userId, storeChecklistId, year, month, week].some((v) => v == null)
     ? null
-    : [PREFIX, userId, storeChecklistId, year, month, week].join("_");
+    : [
+        PREFIX,
+        userId,
+        storeChecklistId,
+        year,
+        month,
+        week,
+        ...(isStoreVisit ? ["visit"] : []),
+      ].join("_");
 
 export const loadDraft = (key) => {
   if (!key) return null;

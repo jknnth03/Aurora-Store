@@ -15,11 +15,15 @@ import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import ChecklistIcon from "@mui/icons-material/Checklist";
 import AssessmentIcon from "@mui/icons-material/Assessment";
+import EditIcon from "@mui/icons-material/Edit";
 import { useGetQaChecklistByIdQuery } from "../../features/api/qa-checklist/qaChecklistApi";
 import QAReportDialog from "../qa-dashboard/QAReportDialog";
 import StartCheckingDialog from "../qa-dashboard/StartCheckingDialog";
 import { StatusChip } from "../qa-dashboard/QADashboardModal";
 import "../qa-dashboard/QADashboardModal.scss";
+
+// Hidden until the API says which users may edit a finished checklist.
+const SHOW_EDIT_CHECKLIST = false;
 
 const MONTHS = [
   "January",
@@ -93,6 +97,7 @@ const RowActionMenu = ({
   entry,
 
   onShowChecklist,
+  onEditChecklist,
   onShowReport,
   isPreviousWeekDone,
 }) => {
@@ -142,6 +147,18 @@ const RowActionMenu = ({
           Show Checklist
         </MenuItem>
 
+        {SHOW_EDIT_CHECKLIST && (
+          <MenuItem
+            className="qa-cm__menu-item"
+            onClick={() => {
+              setAnchor(null);
+              onEditChecklist?.(entry);
+            }}>
+            <EditIcon className="qa-cm__menu-icon" />
+            Edit Checklist
+          </MenuItem>
+        )}
+
         <MenuItem
           className="qa-cm__menu-item"
           onClick={() => {
@@ -165,6 +182,7 @@ const QAMonitoringModal = ({
   allowableDays,
 }) => {
   const [checklistEntry, setChecklistEntry] = useState(null);
+  const [isEditing, setIsEditing] = useState(false);
   const [reportEntry, setReportEntry] = useState(null);
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -240,6 +258,11 @@ const QAMonitoringModal = ({
     });
   };
 
+  const openChecklist = (entry, edit) => {
+    setIsEditing(edit);
+    setChecklistEntry(entry);
+  };
+
   const handleCloseSnackbar = () => setSnackbar((p) => ({ ...p, open: false }));
 
   return (
@@ -309,7 +332,8 @@ const QAMonitoringModal = ({
                         <td className="qa-cm__td qa-cm__td--right">
                           <RowActionMenu
                             entry={entry}
-                            onShowChecklist={setChecklistEntry}
+                            onShowChecklist={(e) => openChecklist(e, false)}
+                            onEditChecklist={(e) => openChecklist(e, true)}
                             onShowReport={setReportEntry}
                             isPreviousWeekDone={isPreviousWeekDone}
                           />
@@ -342,7 +366,8 @@ const QAMonitoringModal = ({
         weeklyRecordId={checklistEntry?.id}
         checklistId={checklistId}
         isReSurvey={false}
-        isViewMode={true}
+        isViewMode={!isEditing}
+        isEditMode={isEditing}
         viewData={checklistEntry}
       />
 

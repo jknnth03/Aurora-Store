@@ -248,6 +248,18 @@
 
   // ─── Auto-grade Badge ─────────────────────────────────────────────────────
 
+  &__other-module {
+    display: block;
+    margin-top: 3px;
+    font-size: 0.68rem;
+    color: $text-muted;
+    white-space: nowrap;
+
+    [data-theme="dark"] & {
+      color: rgba(255, 255, 255, 0.6);
+    }
+  }
+
   &__auto-badge {
     display: inline-flex;
     align-items: center;

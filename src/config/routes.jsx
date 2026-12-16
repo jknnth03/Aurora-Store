@@ -18,6 +18,7 @@ const Area = lazyPage(() => import("../pages/masterlist/area/Area.jsx"));
 const RegionHead = lazyPage(() => import("../pages/others/RegionHead.jsx"));
 const AreaHead = lazyPage(() => import("../pages/others/AreadHead.jsx"));
 const QADashboard = lazyPage(() => import("../pages/qa-dashboard/QADashboard.jsx"));
+const StoreVisit = lazyPage(() => import("../pages/store-visit/StoreVisit.jsx"));
 const QAChecklistMonitoring = lazyPage(() => import("../pages/qa-checklist-monitoring/QAChecklistMonitoring.jsx"));
 const SurveyApproval = lazyPage(() => import("../pages/survey-approval/SurveyApproval.jsx"));
 const CheckListSettings = lazyPage(() => import("../pages/settings/checklist-settings/CheckListSettings.jsx"));
@@ -130,6 +131,12 @@ export const ROUTES = [
         path: MODULES.QA.path,
         element: <QADashboard />,
         handle: { permission: MODULES.QA.permissionId },
+      },
+      {
+        id: "QA.STORE_VISIT",
+        path: MODULES.STORE_VISIT.path,
+        element: <StoreVisit />,
+        handle: { permission: MODULES.STORE_VISIT.permissionId },
       },
       {
         id: "QA.QA_MONITORING",

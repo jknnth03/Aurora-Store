@@ -458,8 +458,9 @@ $bg: #fdf6ee;
 
   &__score-row {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 12px;
+    gap: 2px 12px;
     font-size: 0.8rem;
     font-family: "Poppins", sans-serif;
     color: $primary;
@@ -477,8 +478,10 @@ $bg: #fdf6ee;
     }
   }
 
+  // Goes to the next line when the box is too narrow for both.
   &__score-value {
-    flex-shrink: 0;
+    margin-left: auto;
+    text-align: right;
   }
 
   &__score-divider {
@@ -491,7 +494,14 @@ $bg: #fdf6ee;
 
   &__score-total {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
+    gap: 2px 12px;
+
+    > :last-child {
+      margin-left: auto;
+    }
+
     font-size: 0.82rem;
     font-weight: 700;
     font-family: "Poppins", sans-serif;

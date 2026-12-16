@@ -180,7 +180,8 @@ const columns = (month, year, allowableDays, advanceSetting) => [
   },
 ];
 
-const QADashboard = () => {
+// Also used by the Store Visit module, which lists the same stores and weeks.
+const QADashboard = ({ isStoreVisit = false }) => {
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
@@ -424,7 +425,7 @@ const QADashboard = () => {
                     <ChevronLeftIcon />
                   </IconButton>
                   <span className="qa-dashboard__month-label">
-                    QA Dashboard: Month of {monthLabel} {year}
+                    {isStoreVisit ? "Store Visit" : "QA Dashboard"}: Month of {monthLabel} {year}
                   </span>
                   <IconButton
                     className="qa-dashboard__month-arrow"
@@ -435,13 +436,16 @@ const QADashboard = () => {
                 </div>
 
                 <div className="qa-dashboard__actions-right">
-                  <Button
-                    className="qa-dashboard__export-btn"
-                    startIcon={<FileDownloadOutlinedIcon />}
-                    onClick={handleOpenExportDialog}
-                    size="small">
-                    Export
-                  </Button>
+                  {/* The export is the area's audit report. */}
+                  {!isStoreVisit && (
+                    <Button
+                      className="qa-dashboard__export-btn"
+                      startIcon={<FileDownloadOutlinedIcon />}
+                      onClick={handleOpenExportDialog}
+                      size="small">
+                      Export
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>
@@ -475,6 +479,7 @@ const QADashboard = () => {
         capPercentage={capPercentage}
         allowableDays={allowableDays}
         advanceSetting={advanceSetting}
+        isStoreVisit={isStoreVisit}
         onClose={handleCloseModal}
       />
 

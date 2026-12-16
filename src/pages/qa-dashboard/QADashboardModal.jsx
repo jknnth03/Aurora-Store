@@ -136,6 +136,17 @@ const getDisplayStatus = (entry) => {
   return entry?.status;
 };
 
+// The audit and the store visit share the four weeks, so a finished week can
+// belong to the other module.
+const getOtherModuleLabel = (entry, isStoreVisit) => {
+  const status = entry?.status?.toLowerCase?.();
+  if (status !== "completed" && status !== "done") return "";
+  if (isAutoGraded(entry) || entry.store_visit == null) return "";
+  const isVisitEntry = Number(entry.store_visit) === 1;
+  if (isVisitEntry === isStoreVisit) return "";
+  return isVisitEntry ? "Done in Store Visit" : "Done in QA Dashboard";
+};
+
 const getApproverRemarks = (entry) => {
   const status = entry?.status?.toLowerCase?.();
   if (status === "skipped") return "";
@@ -204,6 +215,7 @@ const RowActionMenu = ({
   isPreviousWeekDone,
   isLocked,
   lockMessage,
+  isStoreVisit,
 }) => {
   const [anchor, setAnchor] = useState(null);
   const status = entry?.status?.toLowerCase?.();
@@ -269,7 +281,7 @@ const RowActionMenu = ({
               onStartChecking?.(entry);
             }}>
             <PlayArrowIcon className="qa-cm__menu-icon" />
-            Start Checking
+            {isStoreVisit ? "Start Store Visit" : "Start Checking"}
           </MenuItem>
         )}
 
@@ -416,6 +428,7 @@ const QADashboardModal = ({
   onClose,
   allowableDays,
   advanceSetting,
+  isStoreVisit = false,
 }) => {
   const [approvalEntry, setApprovalEntry] = useState(null);
   const [checklistEntry, setChecklistEntry] = useState(null);
@@ -674,7 +687,8 @@ const QADashboardModal = ({
         className="qa-cm"
         PaperProps={{ className: "qa-cm__paper" }}>
         <DialogTitle className="qa-cm__title">
-          Checklist for the Month of {monthLabel} {year}
+          {isStoreVisit ? "Store Visit" : "Checklist"} for the Month of{" "}
+          {monthLabel} {year}
         </DialogTitle>
 
         <DialogContent className="qa-cm__content">
@@ -726,6 +740,11 @@ const QADashboardModal = ({
                         <td className="qa-cm__td">{formatDate(entry)}</td>
                         <td className="qa-cm__td">
                           <StatusChip status={getDisplayStatus(entry)} />
+                          {getOtherModuleLabel(entry, isStoreVisit) && (
+                            <span className="qa-cm__other-module">
+                              {getOtherModuleLabel(entry, isStoreVisit)}
+                            </span>
+                          )}
                         </td>
                         {hasAnyRemarks && (
                           <td className="qa-cm__td">
@@ -752,6 +771,7 @@ const QADashboardModal = ({
                             isPreviousWeekDone={isPreviousWeekDone}
                             isLocked={isActionsLocked}
                             lockMessage={lockMessage}
+                            isStoreVisit={isStoreVisit}
                           />
                         </td>
                       </tr>
@@ -791,6 +811,7 @@ const QADashboardModal = ({
         weeklyRecordId={startCheckingEntry?.id}
         checklistId={checklistId}
         isReSurvey={isApprovedEntry}
+        isStoreVisit={isStoreVisit}
         isViewMode={false}
       />
 

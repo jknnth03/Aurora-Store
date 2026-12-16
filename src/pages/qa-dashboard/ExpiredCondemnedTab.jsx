@@ -136,7 +136,7 @@ const ExpiredCondemnedTab = ({
                       aria-label="Remarks"
                       className="scd__cell-input"
                       placeholder="Optional"
-                      value={item.remarks}
+                      value={item.remarks ?? ""}
                       onChange={(e) =>
                         updateItem(item.id, "remarks", e.target.value)
                       }
