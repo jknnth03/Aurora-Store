@@ -183,7 +183,7 @@
     align-items: center;
     border: 1.5px solid $border-color;
     border-radius: 8px;
-    background: rgba($primary-main, 0.03) !important;
+    background: fade($primary-main, 0.03) !important;
     padding: 0 12px;
     position: relative;
     cursor: default;

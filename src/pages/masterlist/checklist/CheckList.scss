@@ -18,7 +18,7 @@
 
     &:hover {
       color: $primary-main;
-      background: rgba($primary-main, 0.06);
+      background: fade($primary-main, 0.06);
     }
 
     [data-theme="dark"] & {
@@ -48,7 +48,7 @@
       background 0.15s;
 
     &:hover {
-      background: rgba($primary-main, 0.08);
+      background: fade($primary-main, 0.08);
     }
 
     [data-theme="dark"] & {
@@ -257,7 +257,7 @@
     text-transform: uppercase;
     letter-spacing: 0.4px;
     color: $text-muted;
-    background: rgba($primary-main, 0.03);
+    background: fade($primary-main, 0.03);
     text-align: left;
     border-right: 1px solid $border-color;
 
@@ -508,7 +508,7 @@
     flex-wrap: wrap;
     gap: 8px 16px;
     padding: 6px 10px;
-    background: rgba($primary-main, 0.03);
+    background: fade($primary-main, 0.03);
     border-radius: 6px;
     border: 1px solid $border-color;
 
@@ -522,7 +522,7 @@
     height: 32px;
     border-radius: 6px;
     border: 1px solid $border-color;
-    background: rgba($primary-main, 0.02);
+    background: fade($primary-main, 0.02);
 
     [data-theme="dark"] & {
       background: rgba(255, 255, 255, 0.02);

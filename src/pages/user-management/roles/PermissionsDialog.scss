@@ -42,7 +42,7 @@
 
     &:hover {
       color: $primary-main;
-      background: rgba($primary-main, 0.06);
+      background: fade($primary-main, 0.06);
 
       [data-theme="dark"] & {
         color: $secondary-main;
@@ -68,7 +68,7 @@
     font-size: 0.72rem;
     font-weight: 500;
     font-family: "Poppins", sans-serif;
-    background: rgba($primary-main, 0.12);
+    background: fade($primary-main, 0.12);
     color: $primary-main;
     border: 1.5px solid $primary-main; // ← solid border na, hindi rgba
     white-space: nowrap;
@@ -79,7 +79,7 @@
       border-color 0.15s;
 
     &:hover {
-      background: rgba($primary-main, 0.22);
+      background: fade($primary-main, 0.22);
     }
 
     [data-theme="dark"] & {

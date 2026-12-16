@@ -153,3 +153,9 @@ $border-light: var(--border-color);
 
 $nav-text: var(--nav-text);
 $nav-icon: var(--nav-icon);
+
+// Transparent version of a theme color. Sass rgba() does not work on CSS
+// variables (the browser ignores the whole rule), so use this instead.
+@function fade($color, $alpha) {
+  @return color-mix(in srgb, #{$color} #{$alpha * 100%}, transparent);
+}

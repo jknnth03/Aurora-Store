@@ -64,7 +64,7 @@
     letter-spacing: 1px;
     margin: 0 0 14px;
     padding-bottom: 6px;
-    border-bottom: 2px solid rgba($primary-main, 0.2);
+    border-bottom: 2px solid fade($primary-main, 0.2);
     font-family: "Poppins", sans-serif;
 
     [data-theme="dark"] & {
@@ -133,7 +133,7 @@
     }
 
     &--disabled {
-      background: rgba($primary-main, 0.03) !important;
+      background: fade($primary-main, 0.03) !important;
       border-color: var(--border-color, rgba(0, 0, 0, 0.08)) !important;
       cursor: default;
       pointer-events: none;
@@ -308,7 +308,7 @@
     }
 
     &:focus-within {
-      border-color: rgba($primary-main, 0.4);
+      border-color: fade($primary-main, 0.4);
     }
   }
 
@@ -370,7 +370,7 @@
     text-transform: uppercase;
     letter-spacing: 0.6px;
     font-family: "Poppins", sans-serif;
-    background: rgba($primary-main, 0.08);
+    background: fade($primary-main, 0.08);
     padding: 3px 10px;
     border-radius: 6px;
 
@@ -463,11 +463,11 @@
     }
 
     &:hover {
-      background: rgba($primary-main, 0.06);
+      background: fade($primary-main, 0.06);
     }
 
     &--active {
-      background: rgba($primary-main, 0.1);
+      background: fade($primary-main, 0.1);
       color: $primary-main;
       font-weight: 500;
 
@@ -485,7 +485,7 @@
       gap: 8px;
       padding: 6px 12px;
       border-radius: 8px;
-      background: rgba($primary-main, 0.08);
+      background: fade($primary-main, 0.08);
       font-size: 0.75rem;
       font-weight: 500;
       color: $primary-main;
@@ -589,10 +589,10 @@
       margin-top: 12px;
       padding: 10px 16px;
       border-radius: 10px;
-      border: 1.5px dashed rgba($primary-main, 0.35) !important;
+      border: 1.5px dashed fade($primary-main, 0.35) !important;
       width: 100%;
       justify-content: center;
-      background: rgba($primary-main, 0.02) !important;
+      background: fade($primary-main, 0.02) !important;
       transition:
         border-color 0.2s,
         background 0.2s !important;
@@ -600,7 +600,7 @@
       &:hover {
         opacity: 1;
         border-color: $primary-main !important;
-        background: rgba($primary-main, 0.06) !important;
+        background: fade($primary-main, 0.06) !important;
       }
 
       [data-theme="dark"] & {

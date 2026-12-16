@@ -186,7 +186,7 @@
     }
 
     &--disabled {
-      background: rgba($primary-main, 0.02) !important;
+      background: fade($primary-main, 0.02) !important;
       border-color: $border-color !important;
       pointer-events: none;
       opacity: 0.85;
@@ -267,7 +267,7 @@
     transition: background 0.12s;
 
     &:hover {
-      background: rgba($primary-main, 0.04);
+      background: fade($primary-main, 0.04);
     }
 
     [data-theme="dark"] & {
@@ -326,7 +326,7 @@
     border-radius: 6px;
 
     &:hover {
-      background: rgba($primary-main, 0.04);
+      background: fade($primary-main, 0.04);
 
       [data-theme="dark"] & {
         background: rgba(255, 255, 255, 0.03);
@@ -404,7 +404,7 @@
     color: $text-primary;
 
     &:hover {
-      background: rgba($primary-main, 0.04);
+      background: fade($primary-main, 0.04);
 
       [data-theme="dark"] & {
         background: rgba(255, 255, 255, 0.03);

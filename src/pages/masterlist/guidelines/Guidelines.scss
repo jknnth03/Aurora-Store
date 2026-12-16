@@ -25,7 +25,7 @@
 
     &:hover {
       color: $primary-main !important;
-      background: rgba($primary-main, 0.1);
+      background: fade($primary-main, 0.1);
     }
 
     [data-theme="dark"] & {

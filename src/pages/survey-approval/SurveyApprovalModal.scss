@@ -128,7 +128,7 @@
     }
 
     &--disabled {
-      background: rgba($primary-main, 0.03) !important;
+      background: fade($primary-main, 0.03) !important;
       border-color: $border-color !important;
       cursor: default;
       pointer-events: none;
@@ -324,7 +324,7 @@
     color: $text-muted;
 
     &:hover:not(:disabled) {
-      background: rgba($primary-main, 0.04);
+      background: fade($primary-main, 0.04);
       border-color: $primary-main;
       color: $primary-main;
     }

@@ -252,7 +252,7 @@
 
   &:not(.nav-item--child) {
     &:hover {
-      background: rgba($primary-main, 0.08);
+      background: fade($primary-main, 0.08);
       color: $primary-main;
 
       .nav-item__icon {
@@ -264,7 +264,7 @@
     }
 
     &.nav-item--active {
-      background: rgba($primary-main, 0.1);
+      background: fade($primary-main, 0.1);
       color: $primary-main;
       font-weight: 500;
       z-index: 0;
@@ -286,7 +286,7 @@
     color: var(--text-sidebar);
 
     &:hover {
-      background: rgba($primary-main, 0.08);
+      background: fade($primary-main, 0.08);
       color: $primary-main;
 
       .nav-item__icon {
