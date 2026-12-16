@@ -457,6 +457,9 @@ $bg: #fdf6ee;
   }
 
   &__score-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
     font-size: 0.8rem;
     font-family: "Poppins", sans-serif;
     color: $primary;
@@ -472,6 +475,10 @@ $bg: #fdf6ee;
     [data-theme="dark"] & {
       color: rgba(255, 255, 255, 0.75);
     }
+  }
+
+  &__score-value {
+    flex-shrink: 0;
   }
 
   &__score-divider {

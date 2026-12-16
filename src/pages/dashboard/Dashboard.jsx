@@ -812,7 +812,14 @@ const Dashboard = () => {
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
 
-  const { data, isLoading } = useGetQaChecklistsQuery({ month, year });
+  // Without per_page the API returns only the first 20 stores, which made
+  // the totals too low.
+  const { data, isLoading } = useGetQaChecklistsQuery({
+    month,
+    year,
+    page: 1,
+    per_page: 9999,
+  });
   const rows = useMemo(() => flattenStores(data?.data?.data ?? []), [data]);
 
   const renderView = () => {
