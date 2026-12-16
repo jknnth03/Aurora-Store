@@ -10,7 +10,7 @@ import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import ReportProblemIcon from "@mui/icons-material/ReportProblem";
 import AuroraIcon from "../../assets/aurora.svg";
-import LoginIllustration from "../../assets/login-illustration.png";
+import LoginIllustration from "../../assets/login-illustration.jpg";
 import "./Login.scss";
 import { setCredentials } from "../../app/authSlice";
 import { loginSchema } from "./loginSchema";

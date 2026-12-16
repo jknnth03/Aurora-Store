@@ -1,6 +1,7 @@
-import React from "react";
+import React, { Suspense } from "react";
 import Layout from "../components/layout/Layout.jsx";
 import NoAccess from "../components/noaccess/NoAccess.jsx";
+import PageLoader from "../components/pageloader/PageLoader.jsx";
 import { Outlet, Navigate, useLocation, useMatches } from "react-router";
 import { useSelector } from "react-redux";
 import { selectCurrentToken } from "../app/authSlice.js";
@@ -17,7 +18,19 @@ const PrivateRoutes = () => {
 
   const allowed = hasPermission(getStoredUser(), permissionId);
 
-  return <Layout>{allowed ? <Outlet /> : <NoAccess />}</Layout>;
+  return (
+    <Layout>
+      {allowed ? (
+        // The key shows the loader on every page change instead of leaving the
+        // previous page on screen while the next one downloads.
+        <Suspense key={location.pathname} fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
+      ) : (
+        <NoAccess />
+      )}
+    </Layout>
+  );
 };
 
 export default PrivateRoutes;

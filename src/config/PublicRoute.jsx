@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { Navigate } from "react-router";
 import { useSelector } from "react-redux";
 import { selectCurrentToken } from "../app/authSlice.js";
+import PageLoader from "../components/pageloader/PageLoader.jsx";
 
 const PublicRoute = ({ children }) => {
   const token = useSelector(selectCurrentToken);
@@ -9,7 +11,7 @@ const PublicRoute = ({ children }) => {
     return <Navigate to="/" replace />;
   }
 
-  return children;
+  return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
 };
 
 export default PublicRoute;

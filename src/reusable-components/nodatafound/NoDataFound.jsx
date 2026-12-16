@@ -1,10 +1,13 @@
-import Lottie from "lottie-react";
-import NoDataAnimation from "../../assets/NoDataFound.json";
+import { Suspense } from "react";
+import { lazyPage } from "../../utils/lazyPage";
 import "./NoDataFound.scss";
 import "./NoDataFoundMessage.scss";
 
+// The animation is heavy, so it is downloaded only when a list is empty.
+const NoDataAnimation = lazyPage(() => import("./NoDataAnimation"));
+
 const NoDataFound = ({
-  animationData = NoDataAnimation,
+  animationData,
   animationSize,
   title,
   message,
@@ -19,7 +22,9 @@ const NoDataFound = ({
           ? { width: animationSize, maxWidth: "100%", height: "auto" }
           : undefined
       }>
-      <Lottie animationData={animationData} loop autoplay />
+      <Suspense fallback={null}>
+        <NoDataAnimation animationData={animationData} />
+      </Suspense>
     </div>
   );
 

@@ -2,24 +2,26 @@ import React from "react";
 import { MODULES } from "./modules.jsx";
 import PrivateRoutes from "./index.jsx";
 import PublicRoute from "./PublicRoute.jsx";
-import Dashboard from "../pages/dashboard/Dashboard.jsx";
-import Users from "../pages/user-management/user/Users.jsx";
-import Roles from "../pages/user-management/roles/Roles.jsx";
-import OneUser from "../pages/user-management/one-user/OneUser.jsx";
-import Login from "../pages/login/Login.jsx";
-import Stores from "../pages/masterlist/stores/Stores.jsx";
-import ScoreRating from "../pages/masterlist/score-rating/ScoreRating.jsx";
-import Checklist from "../pages/masterlist/checklist/CheckList.jsx";
-import StoreChecklist from "../pages/masterlist/store-checklist/StoreChecklist.jsx";
-import Region from "../pages/masterlist/region/Region.jsx";
-import Area from "../pages/masterlist/area/Area.jsx";
-import RegionHead from "../pages/others/RegionHead.jsx";
-import AreaHead from "../pages/others/AreadHead.jsx";
-import QADashboard from "../pages/qa-dashboard/QADashboard.jsx";
-import QAChecklistMonitoring from "../pages/qa-checklist-monitoring/QAChecklistMonitoring.jsx";
-import SurveyApproval from "../pages/survey-approval/SurveyApproval.jsx";
-import CheckListSettings from "../pages/settings/checklist-settings/CheckListSettings.jsx";
-import Guidelines from "../pages/masterlist/guidelines/Guidelines.jsx";
+import { lazyPage } from "../utils/lazyPage.js";
+
+const Dashboard = lazyPage(() => import("../pages/dashboard/Dashboard.jsx"));
+const Users = lazyPage(() => import("../pages/user-management/user/Users.jsx"));
+const Roles = lazyPage(() => import("../pages/user-management/roles/Roles.jsx"));
+const OneUser = lazyPage(() => import("../pages/user-management/one-user/OneUser.jsx"));
+const Login = lazyPage(() => import("../pages/login/Login.jsx"));
+const Stores = lazyPage(() => import("../pages/masterlist/stores/Stores.jsx"));
+const ScoreRating = lazyPage(() => import("../pages/masterlist/score-rating/ScoreRating.jsx"));
+const Checklist = lazyPage(() => import("../pages/masterlist/checklist/CheckList.jsx"));
+const StoreChecklist = lazyPage(() => import("../pages/masterlist/store-checklist/StoreChecklist.jsx"));
+const Region = lazyPage(() => import("../pages/masterlist/region/Region.jsx"));
+const Area = lazyPage(() => import("../pages/masterlist/area/Area.jsx"));
+const RegionHead = lazyPage(() => import("../pages/others/RegionHead.jsx"));
+const AreaHead = lazyPage(() => import("../pages/others/AreadHead.jsx"));
+const QADashboard = lazyPage(() => import("../pages/qa-dashboard/QADashboard.jsx"));
+const QAChecklistMonitoring = lazyPage(() => import("../pages/qa-checklist-monitoring/QAChecklistMonitoring.jsx"));
+const SurveyApproval = lazyPage(() => import("../pages/survey-approval/SurveyApproval.jsx"));
+const CheckListSettings = lazyPage(() => import("../pages/settings/checklist-settings/CheckListSettings.jsx"));
+const Guidelines = lazyPage(() => import("../pages/masterlist/guidelines/Guidelines.jsx"));
 
 export const ROUTES = [
   {

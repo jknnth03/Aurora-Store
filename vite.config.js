@@ -5,6 +5,10 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   base: "/",
   plugins: [react()],
+  build: {
+    // Keep one stylesheet so style order stays the same on every page.
+    cssCodeSplit: false,
+  },
   server: {
     port: 3000,
     host: true,
