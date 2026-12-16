@@ -1,7 +1,6 @@
 import { apiSlice } from "../../../app/apiSlice";
 
 const SYNC_API_KEY = import.meta.env.VITE_ONE_CHARGING_SYNC_KEY;
-  "eyJpdiI6Inh4WkxWMG1MOTN2YXlid3ZyOGdvYUE9PSIsInZhbHVlIjoibGw2WVFuRkVWaTFtNFVpUWVUbm9NTkhYMHFabTVLOEI4bkp4VW5nMWRVVT0iLCJtYWMiOiI2ZGZkN2JkNjU5ZDk0Yjk0M2YxNmVjM2JlYTY0MmQ0NzgyZTBkYmU5NjA2YjliMDY0Nzc1ZGM2OTVjNDU3OTY5IiwidGFnIjoiIn0=";
 
 const userApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
