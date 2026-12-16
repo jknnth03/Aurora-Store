@@ -1270,6 +1270,7 @@ const UsersModal = ({
         title={CONFIRM_TEXT[confirmMode].title}
         message={CONFIRM_TEXT[confirmMode].message}
         confirmLabel={CONFIRM_TEXT[confirmMode].title}
+        confirmColor={confirmMode === "add" ? "success" : "error"}
       />
     </Dialog>
   );

@@ -152,7 +152,14 @@
     font-size: 0.8rem;
     font-weight: 700;
     line-height: 1;
+    display: inline-flex;
+    align-items: center;
     margin-left: 2px;
+
+    svg {
+      font-size: 0.5rem !important;
+      color: $status-error !important;
+    }
   }
 
   &__input-wrap {
@@ -535,6 +542,72 @@
 
     [data-theme="dark"] & {
       color: rgba(255, 255, 255, 0.85);
+    }
+  }
+
+  &__edit {
+    color: $status-success !important;
+    transition: color 0.15s !important;
+
+    &:hover {
+      color: $status-success !important;
+      opacity: 0.8;
+    }
+
+    [data-theme="dark"] & {
+      &:hover {
+        opacity: 0.8;
+      }
+    }
+  }
+
+  &__cancel-btn {
+    font-family: "Poppins", sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: $text-muted;
+    background: transparent;
+    border: 1.5px solid $border-color;
+    border-radius: 8px;
+    padding: 8px 22px;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      color 0.15s;
+
+    &:hover:not(:disabled) {
+      border-color: $primary-main;
+      color: $primary-main;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    [data-theme="dark"] & {
+      border-color: rgba(255, 255, 255, 0.15);
+      color: rgba(255, 255, 255, 0.5);
+
+      &:hover:not(:disabled) {
+        border-color: $secondary-main;
+        color: $secondary-main;
+      }
+    }
+  }
+
+  &__pw-toggle {
+    color: $text-muted !important;
+    flex-shrink: 0;
+
+    &:hover {
+      color: $primary-main !important;
+    }
+
+    [data-theme="dark"] & {
+      &:hover {
+        color: $secondary-main !important;
+      }
     }
   }
 }

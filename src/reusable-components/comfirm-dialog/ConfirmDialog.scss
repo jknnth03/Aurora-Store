@@ -129,6 +129,10 @@
     transition: opacity 0.15s;
     flex: 1;
 
+    &--success {
+      background: $status-success;
+    }
+
     &:hover:not(:disabled) {
       opacity: 0.88;
     }

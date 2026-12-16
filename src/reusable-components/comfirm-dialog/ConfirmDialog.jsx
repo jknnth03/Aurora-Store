@@ -13,6 +13,8 @@ const ConfirmDialog = ({
   cancelLabel = "Cancel",
   isLoading = false,
   confirmDisabled = false,
+  // "error" (red) for risky actions, "success" (green) for adding or saving.
+  confirmColor = "error",
   children,
 }) => {
   return (
@@ -40,7 +42,7 @@ const ConfirmDialog = ({
             {cancelLabel}
           </button>
           <button
-            className="cd__confirm-btn"
+            className={`cd__confirm-btn cd__confirm-btn--${confirmColor}`}
             onClick={onConfirm}
             disabled={isLoading || confirmDisabled}>
             {isLoading ? "Processing..." : confirmLabel}
