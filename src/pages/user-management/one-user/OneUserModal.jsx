@@ -320,7 +320,7 @@ const OneUserModal = ({ open, onClose, selectedRow = null, onEdit }) => {
         title="Add One User"
         message={`Are you sure you want to add "${pendingFormData?.first_name} ${pendingFormData?.last_name}"?`}
         confirmLabel="Add One User"
-        confirmVariant="success"
+        confirmColor="success"
       />
     </Dialog>
   );

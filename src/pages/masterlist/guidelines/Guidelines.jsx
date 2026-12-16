@@ -163,8 +163,8 @@ const Guidelines = () => {
   });
 
   const is404 = error?.status === 404;
-  const tableData = data?.data ?? [];
-  const total = data?.total ?? tableData.length;
+  const tableData = is404 ? [] : (data?.data ?? []);
+  const total = is404 ? 0 : (data?.total ?? tableData.length);
 
   const handleAdd = () => {
     setSelectedRow(null);
@@ -277,6 +277,7 @@ const Guidelines = () => {
         onConfirm={handleConfirmRestore}
         isLoading={isArchiving}
         title="Restore Guideline"
+        confirmColor="success"
         message={`Are you sure you want to restore guideline "${toRestore?.title}"? This will set it back to active.`}
       />
     </>

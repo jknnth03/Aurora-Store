@@ -93,7 +93,7 @@ const Users = () => {
 
   const currentStatus = showArchived ? "inactive" : "active";
 
-  const { data, isFetching, refetch } = useGetUsersQuery({
+  const { data, isFetching, error, refetch } = useGetUsersQuery({
     status: currentStatus,
     search: debouncedSearch,
     page,
@@ -106,8 +106,9 @@ const Users = () => {
     useResetPasswordMutation();
   const [archiveUser, { isLoading: isArchiving }] = useArchiveUserMutation();
 
-  const tableData = data?.data?.data ?? [];
-  const total = data?.data?.total ?? 0;
+  const is404 = error?.status === 404;
+  const tableData = is404 ? [] : (data?.data?.data ?? []);
+  const total = is404 ? 0 : (data?.data?.total ?? 0);
 
   const handleSort = (key, order) => {
     setSortBy(key);
@@ -294,6 +295,7 @@ const Users = () => {
         onConfirm={handleConfirmRestore}
         isLoading={isArchiving}
         title="Restore User"
+        confirmColor="success"
         message={`Are you sure you want to restore "${toRestore?.first_name} ${toRestore?.last_name}"? This will set it back to active.`}
       />
     </>

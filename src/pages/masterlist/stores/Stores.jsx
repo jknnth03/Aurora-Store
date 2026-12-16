@@ -122,8 +122,8 @@ const Stores = () => {
   });
 
   const is404 = error?.status === 404;
-  const tableData = data?.data?.data ?? [];
-  const total = data?.data?.total ?? 0;
+  const tableData = is404 ? [] : (data?.data?.data ?? []);
+  const total = is404 ? 0 : (data?.data?.total ?? 0);
 
   return (
     <>
@@ -213,6 +213,7 @@ const Stores = () => {
         onConfirm={handleConfirmRestore}
         isLoading={isArchiving}
         title="Restore Store"
+        confirmColor="success"
         message={`Are you sure you want to restore "${toRestore?.name}"? This will set it back to active.`}
       />
     </>
