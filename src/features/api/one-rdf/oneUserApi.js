@@ -19,7 +19,6 @@ const extendedApi = apiSlice.injectEndpoints({
       query: ({ status, syncing, sorts, search, page, per_page } = {}) => ({
         url: "one_rdf_user/display",
         method: "GET",
-        headers: { api_key: ONE_RDF_API_KEY },
         params: { status, syncing, sorts, search, page, per_page },
       }),
       providesTags: (result) =>
@@ -36,28 +35,29 @@ const extendedApi = apiSlice.injectEndpoints({
 
     getOneUser: builder.query({
       query: (id) => ({
-        url: `one-rdf/${id}/users`,
+        url: `one_rdf_user/display/${id}`,
         method: "GET",
-        headers: { api_key: ONE_RDF_API_KEY },
       }),
       providesTags: (result, error, id) => [{ type: "OneUser", id }],
     }),
 
+    // id is the employee ID, for example RDFFLFI-11415
     resetOneUserPassword: builder.mutation({
       query: ({ id, ...body }) => ({
-        url: `one-rdf/users/${id}/reset-password`,
-        method: "PUT",
-        headers: { api_key: ONE_RDF_API_KEY },
+        url: `sync_to_one_rdf/reset_password/${id}`,
+        method: "PATCH",
+        headers: { "API-Key": ONE_RDF_API_KEY },
         body,
       }),
       invalidatesTags: (result, error, { id }) => [{ type: "OneUser", id }],
     }),
 
+    // body: { old_password, password }
     changeOneUserPassword: builder.mutation({
       query: ({ id, ...body }) => ({
-        url: `one-rdf/users/${id}/change-password`,
-        method: "PUT",
-        headers: { api_key: ONE_RDF_API_KEY },
+        url: `sync_to_one_rdf/change_password/${id}`,
+        method: "PATCH",
+        headers: { "API-Key": ONE_RDF_API_KEY },
         body,
       }),
       invalidatesTags: (result, error, { id }) => [{ type: "OneUser", id }],

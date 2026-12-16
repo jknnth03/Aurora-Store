@@ -66,8 +66,8 @@ const userApi = apiSlice.injectEndpoints({
     }),
     resetPassword: builder.mutation({
       query: ({ id, ...body }) => ({
-        url: `/users/${id}/reset-password`,
-        method: "PUT",
+        url: `/users/${id}/reset_password`,
+        method: "PATCH",
         body,
       }),
       invalidatesTags: (result, error) => (error ? [] : ["Users"]),

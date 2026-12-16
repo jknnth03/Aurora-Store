@@ -145,8 +145,7 @@ const Users = () => {
   const handleConfirmResetPassword = async () => {
     if (!toResetPassword) return;
     try {
-      const compositeId = `${toResetPassword.id_prefix}-${toResetPassword.id_no}`;
-      await resetPassword({ id: compositeId }).unwrap();
+      await resetPassword({ id: getUserId(toResetPassword) }).unwrap();
       window.__snackbar__?.enqueueSnackbar("Password reset successfully.", {
         variant: "success",
       });
