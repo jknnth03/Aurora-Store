@@ -7,7 +7,7 @@ export const ITEM_TYPES = [
 export const PRODUCT_TYPES = [
   { value: "Fresh", label: "Fresh" },
   { value: "VAM", label: "VAM" },
-  { value: "Condi", label: "Condi" },
+  { value: "CONDI", label: "Condi" },
 ];
 
 let lastId = 0;

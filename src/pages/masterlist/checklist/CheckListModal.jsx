@@ -794,8 +794,8 @@ const CheckListModal = ({ open, onClose, selectedId = null }) => {
             record_id: sec.id,
             title: sec.title ?? "",
             order_index: sec.order_index ?? si + 1,
-            percentage:
-              grade !== undefined && grade !== null ? String(grade) : "",
+            // The API sends "60.00", but the field takes whole numbers.
+            percentage: grade != null ? String(Number(grade)) : "",
             questions: (sec.questions ?? []).map((q, qi) => ({
               record_id: q.id,
               question_text: q.question_text ?? "",
